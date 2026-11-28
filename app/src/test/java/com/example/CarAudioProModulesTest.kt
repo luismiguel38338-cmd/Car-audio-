@@ -1,24 +1,26 @@
 package com.example
 
 import android.app.Application
+import android.appwidget.AppWidgetManager
 import android.content.Context
+import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
-import com.example.ads.AdSlotManager
+import com.example.data.DspBackupRepository
+import com.example.data.GitHubReleaseUpdateChecker
 import com.example.data.LocalPreferencesStore
-import com.example.downloads.DownloadManagerRepository
 import com.example.model.BassMode
 import com.example.model.CarAudioThemeType
+import com.example.model.DspSettings
 import com.example.model.EqPresetCatalog
-import com.example.model.OnlineTrackItem
-import com.example.online.JamendoMusicProvider
-import com.example.online.OnlineCatalogResult
+import com.example.model.EqualizerSettings
+import com.example.model.OutputKind
+import com.example.model.SplWeighting
 import com.example.viewmodel.CarAudioViewModel
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.runBlocking
+import com.example.widget.DspControlWidgetProvider
+import com.example.widget.MusicControlWidgetProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -36,13 +38,15 @@ class CarAudioProModulesTest {
     fun setup() {
         app = ApplicationProvider.getApplicationContext()
         app.getSharedPreferences("car_audio_dsp_prefs", Context.MODE_PRIVATE).edit().clear().commit()
-        app.getSharedPreferences("car_audio_downloads_prefs", Context.MODE_PRIVATE).edit().clear().commit()
     }
 
     @Test
-    fun `preset catalog contains all 10 required latin and studio genre presets`() {
+    fun `preset catalog contains all 15 unlocked latin and studio presets`() {
+        assertEquals(15, EqPresetCatalog.presets.size)
         val names = EqPresetCatalog.presets.map { it.name }.toSet()
         val required = listOf(
+            "Flat",
+            "Estudio Equilibrado",
             "Dembow dominicano",
             "Reggaetón",
             "Bachata",
@@ -52,6 +56,9 @@ class CarAudioProModulesTest {
             "Electrónica",
             "Rock",
             "Música vocal",
+            "Graves Limpios",
+            "Sub-Bass Competición",
+            "Acústica Cabina Pro",
             "Personalizado"
         )
         for (presetName in required) {
@@ -59,7 +66,7 @@ class CarAudioProModulesTest {
         }
         assertTrue(
             EqPresetCatalog.presets.all {
-                it.bands10.size == 10 && it.bands31.size == 31
+                !it.isVip && it.bands10.size == 10 && it.bands31.size == 31
             }
         )
     }
@@ -82,124 +89,105 @@ class CarAudioProModulesTest {
     }
 
     @Test
-    fun `jamendo provider rejects unconfigured placeholder and parses official payload without mock tracks`() = runBlocking {
-        val unconfigured = JamendoMusicProvider(clientIdProvider = { "" })
-        assertFalse(unconfigured.isConfigured())
-        val unconfiguredResult = unconfigured.searchCatalog("dembow")
-        assertTrue(unconfiguredResult is OnlineCatalogResult.Error)
-        assertTrue((unconfiguredResult as OnlineCatalogResult.Error).isConfigurationIssue)
+    fun `dsp json backup exports parses validates schema and restores state`() {
+        val store = LocalPreferencesStore(app)
+        store.saveBassMode(BassMode.POWERFUL)
+        store.saveSplWeighting(SplWeighting.A_WEIGHTING)
+        store.saveDspSettings(DspSettings(bassBoostDb = 7.5f, activePresetName = "Cabina Backup"))
+        store.saveEqualizerSettings(
+            EqualizerSettings(
+                bands10 = List(10) { if (it == 1) 4.0f else 0f },
+                bands31 = List(31) { if (it == 5) 4.0f else 0f },
+                activePresetName = "Cabina Backup"
+            )
+        )
+        store.saveOutputKindProfile(OutputKind.BLUETOOTH, DspSettings(bassBoostDb = 6.0f), EqualizerSettings())
 
-        val sampleJson = """
+        val json = DspBackupRepository.exportBackupJson(store, appVersion = "6.5.0")
+        assertTrue(json.contains("car_audio_dsp_pro_backup"))
+        assertTrue(json.contains("Cabina Backup"))
+
+        val parsedResult = DspBackupRepository.parseBackupJson(json)
+        assertTrue(parsedResult.isSuccess)
+        val payload = parsedResult.getOrThrow()
+        assertEquals(BassMode.POWERFUL, payload.bassMode)
+        assertEquals(SplWeighting.A_WEIGHTING, payload.splWeighting)
+        assertEquals(7.5f, payload.dspSettings.bassBoostDb, 0.01f)
+        assertTrue(OutputKind.BLUETOOTH in payload.outputProfiles)
+
+        store.saveBassMode(BassMode.NORMAL)
+        DspBackupRepository.applyBackup(store, payload)
+        assertEquals(BassMode.POWERFUL, store.loadBassMode())
+
+        val badResult = DspBackupRepository.parseBackupJson("""{"schema":"other_app","version":1}""")
+        assertTrue(badResult.isFailure)
+    }
+
+    @Test
+    fun `github release update checker compares semver and extracts apk url cleanly`() {
+        assertTrue(GitHubReleaseUpdateChecker.isNewerVersion("6.6.0", "6.5.0"))
+        assertTrue(GitHubReleaseUpdateChecker.isNewerVersion("v7.0.0", "6.5.0"))
+        assertFalse(GitHubReleaseUpdateChecker.isNewerVersion("6.5.0", "6.5.0"))
+        assertFalse(GitHubReleaseUpdateChecker.isNewerVersion("6.4.9", "6.5.0"))
+
+        val releaseJson = """
             {
-              "headers": { "status": "success", "code": 0 },
-              "results": [
+              "tag_name": "v6.6.0",
+              "html_url": "https://github.com/luismiguel38338-cmd/Car-audio-/releases/tag/v6.6.0",
+              "body": "Mejoras DSP y visualizador",
+              "assets": [
                 {
-                  "id": "12345",
-                  "name": "Noche Urbana CC",
-                  "artist_name": "Productor RD",
-                  "album_name": "Sesión Abierta",
-                  "duration": 195,
-                  "album_image": "https://usercontent.jamendo.com/cover.jpg",
-                  "audio": "https://mp3d.jamendo.com/stream/12345.mp3",
-                  "audiodownload": "https://mp3d.jamendo.com/download/12345.mp3",
-                  "audiodownload_allowed": true,
-                  "license_ccurl": "https://creativecommons.org/licenses/by-nc/4.0/"
-                },
-                {
-                  "id": "67890",
-                  "name": "Solo Streaming",
-                  "artist_name": "DJ Invitado",
-                  "album_name": "Single",
-                  "duration": 180,
-                  "audio": "https://mp3d.jamendo.com/stream/67890.mp3",
-                  "audiodownload": "",
-                  "audiodownload_allowed": false,
-                  "license_ccurl": ""
+                  "name": "CarAudio-DSP-Pro-v6.6.0-release-signed.apk",
+                  "browser_download_url": "https://github.com/luismiguel38338-cmd/Car-audio-/releases/download/v6.6.0/CarAudio-DSP-Pro-v6.6.0-release-signed.apk"
                 }
               ]
             }
         """.trimIndent()
-
-        val configured = JamendoMusicProvider(
-            clientIdProvider = { "valid_test_id" },
-            httpGet = { 200 to sampleJson }
-        )
-        assertTrue(configured.isConfigured())
-        val result = configured.searchCatalog("urbana")
-        assertTrue(result is OnlineCatalogResult.Success)
-        val payload = (result as OnlineCatalogResult.Success).data
-        assertEquals(2, payload.tracks.size)
-        assertTrue(payload.tracks[0].downloadAllowed)
-        assertEquals("https://creativecommons.org/licenses/by-nc/4.0/", payload.tracks[0].licenseUrl)
-        assertFalse(payload.tracks[1].downloadAllowed)
+        val state = GitHubReleaseUpdateChecker.parseReleaseJson(releaseJson, currentVersion = "6.5.0")
+        assertTrue(state.updateAvailable)
+        assertEquals("6.6.0", state.latestVersion)
+        assertNotNull(state.apkDownloadUrl)
+        assertTrue(state.apkDownloadUrl!!.endsWith(".apk"))
     }
 
     @Test
-    fun `download repository blocks unlicensed tracks and tracks queue pause cancel transitions`() {
-        val repo = DownloadManagerRepository(app, CoroutineScope(SupervisorJob() + Dispatchers.IO))
-
-        val streamOnlyTrack = OnlineTrackItem(
-            id = "stream_only",
-            title = "Stream Only",
-            artist = "Artist",
-            album = "Single",
-            durationSeconds = 180,
-            artworkUrl = null,
-            streamUrl = "https://example.com/stream.mp3",
-            downloadUrl = null,
-            downloadAllowed = false,
-            licenseUrl = null
-        )
-        val blockedResult = repo.enqueueAuthorizedDownload(streamOnlyTrack)
-        assertTrue(blockedResult.isFailure)
-        assertTrue(repo.downloads.value.isEmpty())
-
-        val licensedTrack = OnlineTrackItem(
-            id = "cc_track_1",
-            title = "Licensed Track",
-            artist = "LM Studio",
-            album = "Open CC",
-            durationSeconds = 200,
-            artworkUrl = null,
-            streamUrl = "https://127.0.0.1:9/stream.mp3",
-            downloadUrl = "https://127.0.0.1:9/dl.mp3",
-            downloadAllowed = true,
-            licenseUrl = "https://creativecommons.org/licenses/by/4.0/"
-        )
-        val enqueued = repo.enqueueAuthorizedDownload(licensedTrack)
-        assertTrue(enqueued.isSuccess)
-        val dlId = enqueued.getOrThrow().id
-        assertEquals(1, repo.downloads.value.size)
-
-        repo.pauseDownload(dlId)
-        val afterPause = repo.downloads.value.first().status
-        assertTrue(afterPause == com.example.model.DownloadStatus.PAUSED || afterPause == com.example.model.DownloadStatus.FAILED)
-
-        repo.cancelDownload(dlId)
-        assertEquals(com.example.model.DownloadStatus.CANCELLED, repo.downloads.value.first().status)
-
-        repo.deleteDownload(dlId)
-        assertTrue(repo.downloads.value.isEmpty())
-    }
-
-    @Test
-    fun `local preferences store persists profile name listening seconds and bass mode`() {
+    fun `local preferences store persists unified theme bass mode and spl weighting`() {
         val store = LocalPreferencesStore(app)
         assertEquals(CarAudioThemeType.NEON_DSP_PRO, store.loadTheme())
 
         store.saveBassMode(BassMode.POWERFUL)
-        store.localProfileName = "Cabina Civic Touring"
-        store.totalListeningSeconds = 4250L
+        store.saveSplWeighting(SplWeighting.Z_WEIGHTING)
 
         val storeReloaded = LocalPreferencesStore(app)
+        assertEquals(CarAudioThemeType.NEON_DSP_PRO, storeReloaded.loadTheme())
         assertEquals(BassMode.POWERFUL, storeReloaded.loadBassMode())
-        assertEquals("Cabina Civic Touring", storeReloaded.localProfileName)
-        assertEquals(4250L, storeReloaded.totalListeningSeconds)
+        assertEquals(SplWeighting.Z_WEIGHTING, storeReloaded.loadSplWeighting())
     }
 
     @Test
-    fun `ad slot manager stays disabled to comply with play creator program`() {
-        assertFalse(AdSlotManager.IS_AD_SDK_BUNDLED)
-        assertFalse(AdSlotManager.slotConfigs.any { it.isSdkEnabled })
+    fun `home widgets update and handle dsp toggle and bass cycle intents safely`() {
+        AppWidgetManager.getInstance(app)?.let { widgetManager ->
+            val shadowManager = org.robolectric.Shadows.shadowOf(widgetManager)
+            val musicWidgetId = shadowManager.createWidget(MusicControlWidgetProvider::class.java, R.layout.widget_music_control)
+            val dspWidgetId = shadowManager.createWidget(DspControlWidgetProvider::class.java, R.layout.widget_dsp_control)
+            MusicControlWidgetProvider.updateWidgets(app, widgetManager, intArrayOf(musicWidgetId))
+            DspControlWidgetProvider.updateWidgets(app, widgetManager, intArrayOf(dspWidgetId))
+            assertNotNull(shadowManager.getViewFor(musicWidgetId))
+            assertNotNull(shadowManager.getViewFor(dspWidgetId))
+        }
+
+        val musicProvider = MusicControlWidgetProvider()
+        musicProvider.onReceive(app, Intent(MusicControlWidgetProvider.ACTION_WIDGET_REFRESH))
+
+        val dspProvider = DspControlWidgetProvider()
+        val store = LocalPreferencesStore(app)
+        assertTrue(store.loadDspSettings().dspMasterEnabled)
+
+        dspProvider.onReceive(app, Intent(DspControlWidgetProvider.ACTION_DSP_TOGGLE))
+        assertFalse(LocalPreferencesStore(app).loadDspSettings().dspMasterEnabled)
+
+        dspProvider.onReceive(app, Intent(DspControlWidgetProvider.ACTION_BASS_CYCLE))
+        assertEquals(BassMode.POWERFUL, LocalPreferencesStore(app).loadBassMode())
+        assertTrue(LocalPreferencesStore(app).loadDspSettings().dspMasterEnabled)
     }
 }

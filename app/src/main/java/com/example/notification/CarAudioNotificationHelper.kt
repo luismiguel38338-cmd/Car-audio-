@@ -18,11 +18,10 @@ object CarAudioNotificationHelper {
     const val CHANNEL_ID_ALERTS = "audio_dsp_alerts_channel"
     const val CHANNEL_ID_ERRORS = "audio_dsp_errors_channel"
 
-    const val NOTIFICATION_ID_MONITOR = 1001
     const val NOTIFICATION_ID_CLIP_ALERT = 1002
     const val NOTIFICATION_ID_FAULT_BASE = 1100
 
-    private const val STUDIO_ACCENT_NOTIF_COLOR = 0xFF78B7E8.toInt()
+    private const val STUDIO_ACCENT_NOTIF_COLOR = 0xFFA855F7.toInt()
     @Volatile private var channelsInitialized = false
 
     fun initNotificationChannels(context: Context) {
@@ -33,10 +32,10 @@ object CarAudioNotificationHelper {
 
                 val statusChannel = NotificationChannel(
                     CHANNEL_ID_STATUS,
-                    "Reproductor Media3 y Procesador DSP",
+                    "Procesador Car Audio DSP Pro",
                     NotificationManager.IMPORTANCE_LOW
                 ).apply {
-                    description = "Controles multimedia de Audio DSP Pro en pantalla bloqueada y barra de notificaciones"
+                    description = "Estado del procesador AudioFX en Car Audio DSP Pro"
                     setShowBadge(false)
                 }
 
@@ -55,7 +54,7 @@ object CarAudioNotificationHelper {
                     "Diagnóstico del Motor de Audio",
                     NotificationManager.IMPORTANCE_HIGH
                 ).apply {
-                    description = "Notifica fallos de lectura, permisos o compatibilidad AudioFX"
+                    description = "Notifica permisos o compatibilidad AudioFX"
                     enableVibration(true)
                     setShowBadge(true)
                 }

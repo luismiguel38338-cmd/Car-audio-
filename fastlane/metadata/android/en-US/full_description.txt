@@ -1,21 +1,14 @@
 CAR AUDIO DSP PRO by LM Produce (Luis Miguel)
 
-Turn your Android phone into a fast, modern local music player and real-time DSP audio console featuring an OLED obsidian and neon violet glassmorphism interface. Runs smoothly from the first launch with no mandatory login, no active ad SDKs, and tuned resource usage for entry-level and mid-range phones.
+Real-time Android DSP audio processor built with a unified Deep Black & Purple studio aesthetic, local-only privacy, zero ads, and smooth performance across entry-level and flagship devices.
 
-FULL LOCAL MUSIC PLAYER (ANDROIDX MEDIA3)
-• Automatic MediaStore library scanning (tracks, albums, artists, folders) plus Android document picker support for MP3, FLAC, WAV, AAC, and OGG files.
-• Complete playback controls: play/pause, previous/next, seek bar, volume, shuffle, repeat modes (Off / All / One), editable queue, favorites, playlists, and sleep timer.
-• Background playback foreground service with MediaStyle lock-screen and notification controls, Bluetooth/headset disconnection safety, and last-track resume.
+5 MAIN SECTIONS
+• Home: Live AudioFX engine status, connected output device (Bluetooth, AUX, USB, Speaker), and quick sound presets.
+• Player: Standard Android system playback session integration (play/pause, previous/next, volume slider, and system music app launcher) without redundant local libraries.
+• DSP Processor: 31-band ISO, 10-band ISO, and 5-band parametric EQ backed by DynamicsProcessing / Equalizer, 3D bass knob with Normal/Powerful/Extreme modes, HPF/LPF crossovers, balance, compressor, anti-clipping limiter, live A/B comparison, and 15 unlocked presets.
+• Visualizer: Reactive 3D automotive cabin and dual subwoofers, 31-band RTA spectrum, oscilloscope, relative SPL meter, and battery-saving Lite Mode.
+• Settings: AudioFX diagnostics, per-output auto profiles, SAF JSON backup export/import, GitHub Releases update checker, and 7 step-by-step guides.
 
-REAL DSP EQUALIZER & BASS ENGINE
-• 10-band, 31-band 1/3-octave ISO, and 5-band parametric equalizer backed by Android DynamicsProcessing and Equalizer audio effects depending on device support.
-• Instant A/B comparison, L/R balance, stereo width, loudness, master gain, compressor, and anti-clipping limiter.
-• Genre-tuned presets: Dominican Dembow, Reggaeton, Bachata, Merengue, Trap, Hip-Hop, Electronic, Rock, Vocal, and custom local profiles.
-• Dedicated Bass Boost screen (Normal, Powerful, Extreme with protective limiter) and Subwoofer tuning screen with animated speaker visuals and HPF/LPF crossover filters.
-
-RTA VISUALIZER & LITE MODE
-• Real-time 31-band RTA spectrum, oscilloscope, L/R meters, clipping indicator, and Lite Visuals toggle to save battery and RAM.
-
-LEGAL ONLINE MUSIC & OFFLINE DOWNLOADS
-• Official Jamendo API v3 royalty-free catalog search (when configured with a Jamendo Client ID) with real offline download manager supporting pause/resume and license verification.
-• Official YouTube Music search shortcuts without unauthorized extraction.
+EXTRAS
+• ~5s offline welcome video screen with instant skip button.
+• 2 Home Screen Widgets (Music Control & DSP Processor).

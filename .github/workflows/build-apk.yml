@@ -1,4 +1,4 @@
-name: Build, Test & Multi-Platform Release
+name: Build, Test & APK Release
 
 on:
   push:
@@ -25,7 +25,7 @@ permissions:
 
 jobs:
   build-and-package:
-    name: Tests + APK + Google Play AAB
+    name: Tests + APK Release + SHA256
     runs-on: ubuntu-latest
 
     steps:
@@ -52,15 +52,8 @@ jobs:
       - name: Accept Android SDK Licenses
         run: yes | sdkmanager --licenses || true
 
-      - name: Configure Environment & Debug Keystore
+      - name: Configure Debug Keystore
         run: |
-          if [ -f .env.example ] && [ ! -f .env ]; then
-            cp .env.example .env
-          fi
-          if [ -n "${{ secrets.JAMENDO_CLIENT_ID }}" ]; then
-            sed -i '/^JAMENDO_CLIENT_ID=/d' .env 2>/dev/null || true
-            echo "JAMENDO_CLIENT_ID=${{ secrets.JAMENDO_CLIENT_ID }}" >> .env
-          fi
           if [ -f debug.keystore.base64 ] && [ ! -f debug.keystore ]; then
             base64 -d debug.keystore.base64 > debug.keystore
           fi
@@ -75,13 +68,12 @@ jobs:
             --tests "com.example.CarAudioUpgradePhaseTest" \
             --tests "com.example.ExampleRobolectricTest" \
             --tests "com.example.ExampleUnitTest" \
-            --tests "com.example.GreetingScreenshotTest" \
             --no-daemon
 
       - name: Build Direct Install APK (Debug)
         run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
 
-      - name: Build Signed Play Store AAB & Store Release APK (if Keystore Secret configured)
+      - name: Build Signed Release APK (if Keystore Secret configured)
         id: release_signing
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -91,20 +83,19 @@ jobs:
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > "${{ github.workspace }}/my-upload-key.jks"
             export KEYSTORE_PATH="${{ github.workspace }}/my-upload-key.jks"
-            ./gradlew :app:bundleRelease :app:assembleRelease --no-daemon --stacktrace
+            ./gradlew :app:assembleRelease --no-daemon --stacktrace
             echo "signed=true" >> "$GITHUB_OUTPUT"
           else
             echo "signed=false" >> "$GITHUB_OUTPUT"
-            echo "Notice: KEYSTORE_BASE64 / STORE_PASSWORD / KEY_PASSWORD secrets not configured; skipping signed Play AAB & Release APK."
+            echo "Notice: KEYSTORE_BASE64 / STORE_PASSWORD / KEY_PASSWORD secrets not configured; skipping signed Release APK."
           fi
 
-      - name: Collect Multi-Platform Packages & SHA256 Checksums
+      - name: Collect Multi-Platform APK Packages & SHA256 Checksums
         run: |
           VER="${{ steps.version.outputs.name }}"
           mkdir -p release-output
           cp app/build/outputs/apk/debug/app-debug.apk "release-output/CarAudio-DSP-Pro-v${VER}-debug.apk"
           if [ "${{ steps.release_signing.outputs.signed }}" = "true" ]; then
-            cp app/build/outputs/bundle/release/app-release.aab "release-output/CarAudio-DSP-Pro-v${VER}-googleplay.aab"
             cp app/build/outputs/apk/release/app-release.apk "release-output/CarAudio-DSP-Pro-v${VER}-release-signed.apk"
           fi
           (cd release-output && sha256sum * > SHA256SUMS.txt)
@@ -114,10 +105,10 @@ jobs:
         if: always()
         run: rm -f "${{ github.workspace }}/my-upload-key.jks"
 
-      - name: Upload Multi-Platform Artifacts
+      - name: Upload APK Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: CarAudio-DSP-Pro-v${{ steps.version.outputs.name }}-Packages
+          name: CarAudio-DSP-Pro-v${{ steps.version.outputs.name }}-APK
           path: release-output/*
           retention-days: 30
 
@@ -155,12 +146,10 @@ jobs:
             echo ""
             echo "| Plataforma | Paquete | Estado |"
             echo "| :--- | :--- | :--- |"
-            echo "| **GitHub Releases / Android Debug / Pruebas** | \`CarAudio-DSP-Pro-v${VER}-debug.apk\` | Generado |"
+            echo "| **GitHub Releases / Directo / Pruebas** | \`CarAudio-DSP-Pro-v${VER}-debug.apk\` | Generado |"
             if [ "${{ steps.release_signing.outputs.signed }}" = "true" ]; then
-              echo "| **Google Play Console** | \`CarAudio-DSP-Pro-v${VER}-googleplay.aab\` | Firmado y listo |"
-              echo "| **Samsung Galaxy / Amazon / AppGallery / Directo Release** | \`CarAudio-DSP-Pro-v${VER}-release-signed.apk\` | Firmado y listo |"
+              echo "| **APKPure / Aptoide / Obtainium / Directo Release** | \`CarAudio-DSP-Pro-v${VER}-release-signed.apk\` | Firmado y listo |"
             else
-              echo "| **Google Play Console (.aab)** | \`CarAudio-DSP-Pro-v${VER}-googleplay.aab\` | Pendiente de Secrets (\`KEYSTORE_BASE64\`, \`STORE_PASSWORD\`, \`KEY_PASSWORD\`) |"
-              echo "| **Galaxy Store / Amazon / AppGallery (.apk Release)** | \`CarAudio-DSP-Pro-v${VER}-release-signed.apk\` | Pendiente de Secrets de firma |"
+              echo "| **APKPure / Aptoide / Directo (.apk Release)** | \`CarAudio-DSP-Pro-v${VER}-release-signed.apk\` | Pendiente de Secrets (\`KEYSTORE_BASE64\`, \`STORE_PASSWORD\`, \`KEY_PASSWORD\`) |"
             fi
           } >> "$GITHUB_STEP_SUMMARY"

@@ -1,5 +1,5 @@
-• Experiencia optimizada tipo reproductor del teléfono: nueva pantalla de Inicio rápida con biblioteca, favoritas y modos de graves en un toque.
-• Reproductor Media3 fluido con carátulas en caché, cola interactiva y temporizador de apagado.
-• Nuevo estilo visual Epic Violet DSP Pro (negro OLED, vidrio translúcido e iluminación violeta neón).
-• Ecualizador de 10/31 bandas + paramétrico, Bass Boost con anti-clipping, Jamendo API v3 y descargas offline con pausa/reanudar.
-• Optimizado para menor consumo de RAM y batería.
+• Nuevo logo oficial Car Audio DSP Pro en Negro OLED, Morado Neón y Lila + icono adaptativo renovado.
+• Rediseño integral de la consola de control DSP: telemetría rápida, control tonal 3 bandas, pendientes HPF/LPF (12–48 dB/oct), niveles armónicos, compresor MBC completo y dial de reproducción con pasos rápidos de volumen.
+• Corrección de rangos y persistencia completa del ecualizador paramétrico, filtros y compresor.
+• Sin inicio de sesión con Google, sin Firebase y listo para distribución FOSS en F-Droid y GitHub Releases.
+• 15 presets calibrados desbloqueados, comparador A/B, Cabina 3D y Modo Ligero de bajo consumo.

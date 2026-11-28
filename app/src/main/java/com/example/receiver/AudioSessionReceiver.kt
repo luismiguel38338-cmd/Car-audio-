@@ -5,10 +5,11 @@ import android.content.Context
 import android.content.Intent
 import android.media.audiofx.AudioEffect
 import com.example.audio.CarAudioEngine
+import com.example.widget.WidgetUpdateHelper
 
 /**
- * BroadcastReceiver to intercept Android audio sessions opened by YouTube,
- * Spotify, and other media playback apps, allowing real-time equalization.
+ * BroadcastReceiver to intercept Android audio sessions opened by external
+ * media playback apps, allowing real-time equalization.
  */
 class AudioSessionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context?, intent: Intent?) {
@@ -24,11 +25,13 @@ class AudioSessionReceiver : BroadcastReceiver() {
             AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION -> {
                 if (sessionId >= 0) {
                     engine.onExternalSessionOpened(sessionId, packageName)
+                    WidgetUpdateHelper.notifyWidgetsUpdated(context)
                 }
             }
             AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION -> {
                 if (sessionId >= 0) {
                     engine.onExternalSessionClosed(sessionId)
+                    WidgetUpdateHelper.notifyWidgetsUpdated(context)
                 }
             }
         }

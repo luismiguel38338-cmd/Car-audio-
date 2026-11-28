@@ -76,10 +76,10 @@ enum class SmartLightStatus {
 }
 
 fun smartLightColor(status: SmartLightStatus, theme: CarAudioThemeType): Color = when (status) {
-    SmartLightStatus.ACTIVE_READY -> if (theme.isLightTheme) Color(0xFF15803D) else Color(0xFF22C55E)
-    SmartLightStatus.AVAILABLE -> if (theme.isLightTheme) Color(0xFF0369A1) else Color(0xFF38BDF8)
-    SmartLightStatus.WARNING_LIMIT -> if (theme.isLightTheme) Color(0xFFD97706) else Color(0xFFF59E0B)
-    SmartLightStatus.DANGER_CLIP -> if (theme.isLightTheme) Color(0xFFDC2626) else Color(0xFFEF4444)
+    SmartLightStatus.ACTIVE_READY -> theme.primaryColor
+    SmartLightStatus.AVAILABLE -> theme.accentColor
+    SmartLightStatus.WARNING_LIMIT -> theme.clipAlertColor
+    SmartLightStatus.DANGER_CLIP -> theme.errorColor
     SmartLightStatus.INFO_NEUTRAL -> theme.silverDetailColor
     SmartLightStatus.DISABLED -> theme.textSecondaryColor.copy(alpha = 0.65f)
 }

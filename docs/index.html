@@ -4,27 +4,28 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CAR AUDIO DSP PRO — Potencia tu Música • LM Produce</title>
-  <meta name="description" content="Página oficial de CAR AUDIO DSP PRO v6.5.0 por LM Produce (Producción de Luis Miguel): Reproductor profesional, Ecualizador 10/31B + Paramétrico, Bass Boost Extremo, Subwoofer 3D, Música Online legal (Jamendo + YouTube Music), Descargas Offline y Política de Privacidad." />
+  <meta name="description" content="Página oficial de CAR AUDIO DSP PRO v6.5.0 por LM Produce (Producción de Luis Miguel): Consola DSP profesional de 5 secciones en Negro OLED y Morado, Ecualizador 31/10B + Paramétrico, BassMode, Visualizador 3D/RTA, Respaldo JSON y Política de Privacidad." />
   <meta property="og:title" content="CAR AUDIO DSP PRO v6.5.0 — LM Produce" />
-  <meta property="og:description" content="Reproductor musical profesional y estudio DSP 3D para Android (10/31 bandas + paramétrico, Bass Boost, Subwoofer 3D, Música Online y Descargas Offline)." />
+  <meta property="og:description" content="Procesador DSP automotriz en tiempo real para Android: 5 secciones limpias, EQ 31/10B, Bass Boost 3D, RTA, Respaldo JSON y 2 Widgets." />
   <meta property="og:type" content="website" />
   <meta property="og:image" content="assets/cockpit.jpg" />
-  <link rel="icon" type="image/jpeg" href="assets/logo.jpg" />
+  <link rel="icon" type="image/png" href="assets/logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #06070B;
-      --surface: #0D1018;
-      --card: #141926;
-      --primary: #00D4FF;
-      --accent: #A855F7;
-      --text: #F2F6FF;
-      --muted: #98A6C2;
-      --border: rgba(0, 212, 255, 0.25);
-      --border-violet: rgba(168, 85, 247, 0.30);
-      --glow: 0 0 38px rgba(0, 212, 255, 0.22);
+      --bg: #05040A;
+      --surface: #0E0A1B;
+      --card: #191230;
+      --primary: #A855F7;
+      --accent: #C084FC;
+      --lilac-soft: #E9D5FF;
+      --text: #F8FAFC;
+      --muted: #A79EC0;
+      --border: #2D1F4F;
+      --border-glow: rgba(168, 85, 247, 0.45);
+      --glow: 0 0 38px rgba(168, 85, 247, 0.25);
       --radius: 18px;
     }
 
@@ -33,8 +34,8 @@
 
     body {
       background:
-        radial-gradient(circle at 15% 0%, rgba(0, 212, 255, 0.14), transparent 44%),
-        radial-gradient(circle at 86% 18%, rgba(168, 85, 247, 0.14), transparent 40%),
+        radial-gradient(circle at 15% 0%, rgba(168, 85, 247, 0.16), transparent 44%),
+        radial-gradient(circle at 86% 18%, rgba(192, 132, 252, 0.14), transparent 40%),
         var(--bg);
       color: var(--text);
       font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
@@ -61,7 +62,7 @@
       top: 0;
       z-index: 50;
       backdrop-filter: blur(14px);
-      background: rgba(6, 7, 11, 0.86);
+      background: rgba(5, 4, 10, 0.88);
       border-bottom: 1px solid var(--border);
     }
 
@@ -86,12 +87,12 @@
       height: 42px;
       border-radius: 50%;
       background: linear-gradient(135deg, var(--primary), var(--accent));
-      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      border: 1.5px solid rgba(233, 213, 255, 0.35);
       display: grid;
       place-items: center;
       font-weight: 700;
       font-size: 12px;
-      color: #04070E;
+      color: #05040A;
       box-shadow: var(--glow);
     }
 
@@ -122,7 +123,7 @@
       transition: color 0.2s;
     }
 
-    .nav-links a:hover { color: var(--primary); }
+    .nav-links a:hover { color: var(--accent); }
 
     .btn {
       display: inline-flex;
@@ -143,12 +144,12 @@
 
     .btn-primary {
       background: linear-gradient(135deg, var(--primary), var(--accent));
-      color: #04070E;
-      box-shadow: 0 10px 28px rgba(0, 212, 255, 0.28);
+      color: #05040A;
+      box-shadow: 0 10px 28px rgba(168, 85, 247, 0.34);
     }
 
     .btn-primary:hover {
-      box-shadow: 0 14px 34px rgba(168, 85, 247, 0.42);
+      box-shadow: 0 14px 34px rgba(192, 132, 252, 0.45);
     }
 
     .btn-outline {
@@ -177,9 +178,9 @@
       gap: 8px;
       padding: 6px 12px;
       border-radius: 999px;
-      background: rgba(0, 212, 255, 0.12);
+      background: rgba(168, 85, 247, 0.14);
       border: 1px solid var(--border);
-      color: var(--primary);
+      color: var(--lilac-soft);
       font-size: 12px;
       font-weight: 700;
       margin-bottom: 18px;
@@ -200,7 +201,7 @@
     }
 
     .hero h1 span {
-      background: linear-gradient(90deg, var(--primary), var(--accent));
+      background: linear-gradient(90deg, var(--primary), var(--lilac-soft));
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
@@ -226,7 +227,7 @@
     }
 
     .spec-box {
-      background: rgba(13, 16, 24, 0.9);
+      background: rgba(14, 10, 27, 0.92);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 12px 14px;
@@ -236,7 +237,7 @@
       display: block;
       font-family: 'Space Grotesk', sans-serif;
       font-size: 19px;
-      color: var(--text);
+      color: var(--lilac-soft);
     }
 
     .spec-box span {
@@ -245,8 +246,8 @@
     }
 
     .dsp-preview {
-      background: linear-gradient(180deg, var(--surface), #080A11);
-      border: 1.5px solid var(--border);
+      background: linear-gradient(180deg, var(--surface), #080612);
+      border: 1.5px solid var(--border-glow);
       border-radius: 24px;
       padding: 20px;
       box-shadow: var(--glow);
@@ -264,17 +265,17 @@
       font-weight: 700;
       padding: 4px 10px;
       border-radius: 999px;
-      background: rgba(168, 85, 247, 0.18);
-      color: #D8B4FE;
-      border: 1px solid var(--border-violet);
+      background: rgba(168, 85, 247, 0.22);
+      color: var(--lilac-soft);
+      border: 1px solid var(--border-glow);
     }
 
     canvas#curveCanvas {
       width: 100%;
       height: 180px;
       display: block;
-      background: #040509;
-      border: 1px solid rgba(0, 212, 255, 0.22);
+      background: #05040A;
+      border: 1px solid var(--border);
       border-radius: 14px;
       margin-bottom: 16px;
     }
@@ -291,7 +292,7 @@
       border-radius: 10px;
       background: var(--card);
       color: var(--muted);
-      border: 1px solid transparent;
+      border: 1px solid var(--border);
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
@@ -300,8 +301,9 @@
 
     .mode-btn.active {
       background: linear-gradient(135deg, var(--primary), var(--accent));
-      color: #04070E;
-      box-shadow: 0 6px 18px rgba(0, 212, 255, 0.30);
+      color: #05040A;
+      border-color: transparent;
+      box-shadow: 0 6px 18px rgba(168, 85, 247, 0.35);
     }
 
     .sim-sliders { display: grid; gap: 10px; }
@@ -327,7 +329,7 @@
     .sim-slider-row span {
       width: 58px;
       text-align: right;
-      color: var(--text);
+      color: var(--lilac-soft);
       font-weight: 700;
     }
 
@@ -348,7 +350,7 @@
 
     .panels-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
       gap: 16px;
     }
 
@@ -362,15 +364,16 @@
 
     .panel-card:hover {
       transform: translateY(-4px);
-      border-color: var(--accent);
+      border-color: var(--primary);
     }
 
     .panel-num {
       display: inline-block;
       font-size: 11px;
       font-weight: 700;
-      color: var(--primary);
-      background: rgba(0, 212, 255, 0.14);
+      color: var(--lilac-soft);
+      background: rgba(168, 85, 247, 0.16);
+      border: 1px solid var(--border);
       padding: 4px 10px;
       border-radius: 999px;
       margin-bottom: 12px;
@@ -392,7 +395,7 @@
       padding: 24px;
     }
 
-    .highlight-card h3 { font-size: 20px; margin-bottom: 10px; }
+    .highlight-card h3 { font-size: 20px; margin-bottom: 10px; color: var(--lilac-soft); }
 
     .highlight-list {
       list-style: none;
@@ -412,12 +415,12 @@
       content: "•";
       position: absolute;
       left: 0;
-      color: var(--primary);
+      color: var(--accent);
       font-weight: 900;
     }
 
     .cta-box {
-      background: linear-gradient(135deg, #0E1525, #120E24);
+      background: linear-gradient(135deg, #0E0A1B, #191230);
       border: 1.5px solid var(--primary);
       border-radius: 24px;
       padding: 36px 28px;
@@ -438,7 +441,7 @@
       max-width: 700px;
       margin: 22px auto 0;
       text-align: left;
-      background: rgba(6, 7, 11, 0.72);
+      background: rgba(5, 4, 10, 0.78);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 16px 20px;
@@ -464,12 +467,12 @@
 
     .privacy-item {
       background: var(--card);
-      border: 1px solid var(--border-violet);
+      border: 1px solid var(--border);
       border-radius: 14px;
       padding: 16px;
     }
 
-    .privacy-item h3 { font-size: 15px; margin-bottom: 6px; color: var(--text); }
+    .privacy-item h3 { font-size: 15px; margin-bottom: 6px; color: var(--lilac-soft); }
     .privacy-item p { font-size: 13px; color: var(--muted); }
 
     footer {
@@ -480,7 +483,7 @@
       font-size: 13px;
     }
 
-    footer a { color: var(--primary); text-decoration: none; font-weight: 600; }
+    footer a { color: var(--accent); text-decoration: none; font-weight: 600; }
     footer a:hover { text-decoration: underline; }
 
     .gallery-grid {
@@ -491,7 +494,7 @@
 
     .shot-card {
       background: var(--surface);
-      border: 1px solid var(--border-violet);
+      border: 1px solid var(--border);
       border-radius: 18px;
       padding: 12px;
       text-align: center;
@@ -509,7 +512,7 @@
       border-radius: 12px;
       display: block;
       margin-bottom: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(233, 213, 255, 0.12);
     }
 
     .shot-card strong {
@@ -541,9 +544,9 @@
         </div>
       </a>
       <nav class="nav-links">
-        <a href="#paneles">Módulos</a>
+        <a href="#paneles">5 Secciones</a>
         <a href="#funciones">DSP y Presets</a>
-        <a href="#capturas">Capturas</a>
+        <a href="#capturas">Interfaz</a>
         <a href="#descarga">Descargar APK</a>
         <a href="#privacidad">Privacidad</a>
       </nav>
@@ -557,28 +560,28 @@
         <div>
           <div class="pill">
             <span class="pill-dot"></span>
-            CAR AUDIO DSP PRO v6.5.0 • POTENCIA TU MÚSICA
+            CAR AUDIO DSP PRO v6.5.0 • NEGRO OLED Y MORADO
           </div>
-          <h1>Cabina <span>DSP Automotriz</span> y Reproductor Profesional</h1>
+          <h1>Consola <span>DSP Automotriz</span> de 5 Secciones</h1>
           <p>
-            Desarrollada por <strong>LM Produce — Producción de Luis Miguel</strong>. Reproductor local real sin inicio de sesión obligatorio, ecualizador de 10 y 31 bandas + paramétrico, Bass Boost Normal/Potente/Extremo, Subwoofer 3D reactivo, música online legal con Jamendo API v3, enlaces a YouTube Music y descargas offline optimizadas para TECNO BG6 y Android 13+.
+            Desarrollada por <strong>LM Produce — Producción de Luis Miguel</strong>. Procesador de audio en tiempo real sobre las sesiones oficiales de tu Android con estética unificada en negro profundo y morado, ecualizador de 10 y 31 bandas + paramétrico, BassMode 3D, visualizador RTA, respaldo JSON y 2 widgets.
           </p>
           <div class="hero-actions">
-            <a href="https://github.com/luismiguel38338-cmd/Car-audio-/releases/latest/download/CarAudio-DSP-Pro-v6.5.0.apk" class="btn btn-primary">Descargar APK v6.5.0</a>
+            <a href="https://github.com/luismiguel38338-cmd/Car-audio-/releases/latest" class="btn btn-primary">Descargar APK v6.5.0</a>
             <a href="#privacidad" class="btn btn-outline">Política de Privacidad</a>
           </div>
           <div class="specs-row">
             <div class="spec-box">
-              <strong>17 Pantallas</strong>
-              <span>Inicio, Música, DSP, Descargas, Ajustes</span>
+              <strong>5 Secciones</strong>
+              <span>Inicio, Reproductor, DSP, Visualizador, Ajustes</span>
             </div>
             <div class="spec-box">
-              <strong>10 / 31 Bandas</strong>
+              <strong>31 / 10 Bandas</strong>
               <span>+ Paramétrico 5B y Limitador</span>
             </div>
             <div class="spec-box">
-              <strong>Cero Rastreo</strong>
-              <span>Sin anuncios activos ni login</span>
+              <strong>100% Local</strong>
+              <span>Sin cuentas, sin rastreo, sin ads</span>
             </div>
           </div>
         </div>
@@ -618,39 +621,34 @@
     <section id="paneles">
       <div class="container">
         <div class="section-head">
-          <h2>Ecosistema Completo de 17 Módulos Reales</h2>
-          <p>Estética Neón DSP Pro (Negro OLED + Azul Eléctrico + Violeta Neón) y rendimiento optimizado para dispositivos Android de gama baja y media como TECNO BG6.</p>
+          <h2>Arquitectura Renovada en 5 Secciones</h2>
+          <p>Interfaz unificada en Negro Profundo, Morado y Lila, enfocada en estabilidad, respuesta instantánea y uso fluido en dispositivos Android 7.0 a 16.</p>
         </div>
         <div class="panels-grid">
           <article class="panel-card">
-            <span class="panel-num mono">01 • REPRODUCTOR</span>
-            <h3>Música Local y Cola Real</h3>
-            <p>Escaneo automático <span class="mono">MediaStore</span>, selector de archivos MP3/FLAC/WAV, servicio Media3 en segundo plano, controles en pantalla bloqueada, shuffle, repetir y última pista recordada.</p>
+            <span class="panel-num mono">01 • INICIO</span>
+            <h3>Estado en Vivo</h3>
+            <p>Diagnóstico del motor AudioFX, dispositivo de salida conectado (Bluetooth, AUX, USB o Altavoz), estado de sesión y accesos rápidos.</p>
           </article>
           <article class="panel-card">
-            <span class="panel-num mono">02 • ECUALIZADOR</span>
-            <h3>10 y 31 Bandas + Paramétrico</h3>
-            <p>Motor real <span class="mono">DynamicsProcessing</span> con respaldo <span class="mono">Equalizer</span>, comparación instantánea A/B y presets calibrados.</p>
+            <span class="panel-num mono">02 • REPRODUCTOR</span>
+            <h3>Sesión del Sistema</h3>
+            <p>Controles multimedia estándar Android (<span class="mono">AudioPlaybackCallback</span> + teclas multimedia) y control de volumen sin librerías duplicadas.</p>
           </article>
           <article class="panel-card">
-            <span class="panel-num mono">03 • BAJOS Y SUB</span>
-            <h3>Bass Boost + Subwoofer 3D</h3>
-            <p>Modos <strong>Normal</strong>, <strong>Potente</strong> y <strong>Extremo</strong> (con limitador anti-clipping obligatorio), control subgrave 30–80 Hz, filtro subsónico y woofer reactivo en vivo.</p>
+            <span class="panel-num mono">03 • PROCESADOR DSP</span>
+            <h3>EQ 31B, Graves y A/B</h3>
+            <p>Ecualizador 31/10B + Paramétrico 5B, perilla <span class="mono">RotaryKnob3D</span>, modos Normal/Potente/Extremo, filtros HPF/LPF, comparador A/B y 15 presets.</p>
           </article>
           <article class="panel-card">
-            <span class="panel-num mono">04 • ONLINE LEGAL</span>
-            <h3>Jamendo API v3 + YT Music</h3>
-            <p>Catálogo real libre de derechos vía <strong>Jamendo API v3</strong> y accesos directos oficiales a <strong>YouTube Music</strong> para búsquedas y favoritos.</p>
+            <span class="panel-num mono">04 • VISUALIZADOR</span>
+            <h3>Cabina 3D y RTA</h3>
+            <p>Cabina automotriz y subwoofers 3D reactivos, analizador RTA de 31 bandas, osciloscopio, medidor SPL relativo y Modo Ligero de ahorro.</p>
           </article>
           <article class="panel-card">
-            <span class="panel-num mono">05 • DESCARGAS</span>
-            <h3>Gestor Offline Real</h3>
-            <p>Descargas reales con progreso en porcentaje, pausa/reanudar vía HTTP <span class="mono">Range</span>, cancelación y verificación estricta de licencia antes de guardar.</p>
-          </article>
-          <article class="panel-card">
-            <span class="panel-num mono">06 • CABINA Y DATOS</span>
-            <h3>Visualizador RTA, Perfil y Acerca</h3>
-            <p>Espectro 31B en pantalla completa, osciloscopio, modo ligero de batería, estadísticas locales de escucha y centro de diagnóstico de audio.</p>
+            <span class="panel-num mono">05 • AJUSTES</span>
+            <h3>Perfiles y Respaldo</h3>
+            <p>Perfiles automáticos por salida, exportación/importación JSON, verificador de actualizaciones en GitHub Releases, guías y replay del video intro.</p>
           </article>
         </div>
       </div>
@@ -659,23 +657,23 @@
     <section id="funciones">
       <div class="container highlights">
         <div class="highlight-card">
-          <h3>Presets Calibrados por Género</h3>
+          <h3>15 Presets Calibrados Desbloqueados</h3>
           <p style="color:var(--muted);font-size:14px;">Curvas diseñadas para cabina automotriz y audífonos en 10 y 31 bandas:</p>
           <ul class="highlight-list">
             <li><strong>Dembow dominicano</strong>, <strong>Reggaetón</strong>, <strong>Bachata</strong> y <strong>Merengue</strong>.</li>
             <li><strong>Trap</strong>, <strong>Hip-Hop</strong>, <strong>Electrónica</strong>, <strong>Rock</strong> y <strong>Música vocal</strong>.</li>
-            <li>Modo <strong>Personalizado</strong>, <strong>Flat</strong>, <strong>Graves Limpios</strong> y guardado de perfiles propios.</li>
-            <li>Balance estéreo L/R, Loudness, ganancia master y limitador anti-distorsión.</li>
+            <li><strong>Flat</strong>, <strong>Estudio Equilibrado</strong>, <strong>Graves Limpios</strong>, <strong>Sub-Bass Competición</strong> y <strong>Acústica Cabina Pro</strong>.</li>
+            <li>Guardado ilimitado de perfiles propios y respaldo completo en archivo <span class="mono">.json</span>.</li>
           </ul>
         </div>
         <div class="highlight-card">
-          <h3>Rendimiento, Seguridad y Cumplimiento</h3>
-          <p style="color:var(--muted);font-size:14px;">Diseñada para estabilidad continua en Android 7.0 a Android 15 (incluyendo TECNO BG6):</p>
+          <h3>Widgets, Video Intro y Transparencia</h3>
+          <p style="color:var(--muted);font-size:14px;">Construcción limpia, honesta y pensada para distribución directa en APK:</p>
           <ul class="highlight-list">
-            <li>Cero inicio de sesión obligatorio: entra directo al tablero automotriz.</li>
-            <li>Sin sonido automático al arrancar ni pistas ficticias.</li>
-            <li>Modo visual ligero para ahorrar RAM/GPU y controlar la temperatura.</li>
-            <li>Arquitectura lista para Google Play Creator Program (sin SDKs publicitarios activos).</li>
+            <li>Pantalla de bienvenida offline con video MP4 de ~5s y botón Saltar inmediato.</li>
+            <li>2 Widgets en pantalla de inicio: Control Musical y Procesador DSP.</li>
+            <li>Modo Ligero para ahorro de batería y fluidez en dispositivos de gama de entrada.</li>
+            <li>Cero anuncios, cero cuentas obligatorias y cero permisos invasivos.</li>
           </ul>
         </div>
       </div>
@@ -684,39 +682,34 @@
     <section id="capturas">
       <div class="container">
         <div class="section-head">
-          <h2>Galería Real v6.5.0 — Epic Violet DSP Pro</h2>
-          <p>Pantallas nativas en Jetpack Compose Material 3 con vidrio translúcido, fondo negro OLED e iluminación violeta neón.</p>
+          <h2>Interfaz Studio Negro y Morado</h2>
+          <p>Pantallas nativas Jetpack Compose Material 3 con vidrio oscuro, acentos lila y medidores de alta legibilidad.</p>
         </div>
         <div class="gallery-grid">
           <figure class="shot-card">
-            <img src="screenshots/01_inicio_panel.png" alt="Pantalla de Inicio Car Audio DSP Pro" loading="lazy" />
-            <strong>Inicio Rápido</strong>
-            <span>Biblioteca local, recientes y presets</span>
+            <img src="screenshots/01_inicio_panel.png" alt="Inicio Car Audio DSP Pro" loading="lazy" />
+            <strong>Inicio</strong>
+            <span>Estado AudioFX y accesos rápidos</span>
           </figure>
           <figure class="shot-card">
-            <img src="screenshots/02_reproductor_pro.png" alt="Reproductor Musical Media3" loading="lazy" />
-            <strong>Reproductor Media3</strong>
-            <span>Cola editable, temporizador y carátula</span>
+            <img src="screenshots/02_reproductor_pro.png" alt="Reproductor del sistema" loading="lazy" />
+            <strong>Reproductor</strong>
+            <span>Transporte del sistema y volumen</span>
           </figure>
           <figure class="shot-card">
             <img src="screenshots/03_ecualizador_31b.png" alt="Ecualizador 31 Bandas ISO" loading="lazy" />
-            <strong>Ecualizador 31B + A/B</strong>
-            <span>Curva DSP en vivo y comparador</span>
+            <strong>Procesador DSP</strong>
+            <span>EQ 31B/10B, Paramétrico y A/B</span>
           </figure>
           <figure class="shot-card">
-            <img src="screenshots/04_bass_boost_3d.png" alt="Bass Boost y Cabina 3D" loading="lazy" />
-            <strong>Bass Boost &amp; Cabina 3D</strong>
-            <span>Modos Normal, Potente y Extremo</span>
+            <img src="screenshots/04_bass_boost_3d.png" alt="Graves y Cabina 3D" loading="lazy" />
+            <strong>Graves y Sub 3D</strong>
+            <span>Normal, Potente y Extremo</span>
           </figure>
           <figure class="shot-card">
             <img src="screenshots/05_visualizador_rta.png" alt="Visualizador RTA 31 Bandas" loading="lazy" />
-            <strong>Visualizador RTA</strong>
-            <span>Espectro 31B y Modo Ligero TECNO BG6</span>
-          </figure>
-          <figure class="shot-card">
-            <img src="screenshots/06_biblioteca_musica.png" alt="Biblioteca Mi Música" loading="lazy" />
-            <strong>Mi Música</strong>
-            <span>Canciones, álbumes, artistas y carpetas</span>
+            <strong>Visualizador</strong>
+            <span>Cabina 3D, RTA y Modo Ligero</span>
           </figure>
         </div>
       </div>
@@ -727,24 +720,21 @@
         <div class="cta-box">
           <h2>Descargar CAR AUDIO DSP PRO (APK)</h2>
           <p>
-            Descarga el instalador compilado para Android (versión 6.5.0, compatible con Android 7.0+ / SDK 24+) desde GitHub Releases o GitHub Actions.
+            Descarga el instalador Android (.apk v6.5.0, compatible con Android 7.0+ / SDK 24–36) desde GitHub Releases o desde tus gestores favoritos como Obtainium, APKPure y Aptoide.
           </p>
           <div class="hero-actions" style="justify-content:center;margin-bottom:0;">
-            <a href="https://github.com/luismiguel38338-cmd/Car-audio-/releases/latest/download/CarAudio-DSP-Pro-v6.5.0.apk" class="btn btn-primary">
-              Descargar APK Directo (v6.5.0)
-            </a>
-            <a href="https://github.com/luismiguel38338-cmd/Car-audio-/releases" target="_blank" rel="noopener" class="btn btn-outline">
-              Ver Releases y Play AAB (.aab / .apk)
+            <a href="https://github.com/luismiguel38338-cmd/Car-audio-/releases/latest" target="_blank" rel="noopener" class="btn btn-primary">
+              Descargar APK en GitHub Releases (v6.5.0)
             </a>
             <a href="https://github.com/luismiguel38338-cmd/Car-audio-/actions" target="_blank" rel="noopener" class="btn btn-outline">
-              Ver Builds en GitHub Actions
+              Ver Builds y SHA256 en Actions
             </a>
           </div>
           <div class="install-steps">
             <strong>Cómo instalar el archivo APK en tu teléfono Android:</strong>
-            1. Descarga el archivo <span class="mono">.apk</span> desde Releases o desde los artefactos de compilación de GitHub Actions.<br />
-            2. Ábrelo desde tu carpeta de Descargas y autoriza la instalación desde tu navegador o gestor de archivos.<br />
-            3. Al abrir <strong>CAR AUDIO DSP PRO</strong> entrarás directo a la app sin crear cuentas ni registros.
+            1. Descarga el paquete <span class="mono">.apk</span> desde GitHub Releases (y verifica el <span class="mono">SHA256SUMS.txt</span> si lo deseas).<br />
+            2. Ábrelo desde Descargas y autoriza la instalación en tu dispositivo.<br />
+            3. Entra directo a la consola sin registro ni cuentas externas.
           </div>
         </div>
       </div>
@@ -755,24 +745,24 @@
         <div class="privacy-box">
           <div class="section-head" style="margin-bottom:24px;">
             <h2>Política de Privacidad</h2>
-            <p>Tu biblioteca local, ecualización, listas y perfil permanecen en tu dispositivo. Las búsquedas en Música Online se comunican únicamente con la API pública oficial de Jamendo cuando tú lo solicitas.</p>
+            <p>CAR AUDIO DSP PRO funciona 100% en tu dispositivo. Tus perfiles, bandas EQ y respaldos JSON te pertenecen exclusivamente a ti.</p>
           </div>
           <div class="privacy-grid">
             <div class="privacy-item">
-              <h3>Sin Cuentas Obligatorias</h3>
-              <p>No exigimos registro ni enviamos tu música local ni historial personal a servidores propios.</p>
+              <h3>Sin Cuentas ni Nube</h3>
+              <p>No requiere login, no usa bases de datos en la nube y no recolecta información personal.</p>
             </div>
             <div class="privacy-item">
-              <h3>Música Online Transparente</h3>
-              <p>Las consultas al catálogo de Jamendo API v3 y las descargas offline respetan estrictamente licencias abiertas autorizadas.</p>
+              <h3>Audio y Micrófono Transparente</h3>
+              <p>El permiso <span class="mono">RECORD_AUDIO</span> solo alimenta el analizador RTA en memoria cuando tú lo activas.</p>
             </div>
             <div class="privacy-item">
               <h3>Sin Publicidad ni Rastreo</h3>
-              <p>No incluye SDKs de anuncios activos ni recopilación de identificadores publicitarios (<span class="mono">AD_ID</span>).</p>
+              <p>Cero SDKs de anuncios y cero identificadores publicitarios (<span class="mono">AD_ID</span>).</p>
             </div>
             <div class="privacy-item">
               <h3>Contacto Oficial</h3>
-              <p>Para soporte o privacidad escribe a <a href="mailto:luismiguel38338@gmail.com" style="color:var(--primary);font-weight:700;">luismiguel38338@gmail.com</a>.</p>
+              <p>Soporte directo en <a href="mailto:luismiguel38338@gmail.com" style="color:var(--accent);font-weight:700;">luismiguel38338@gmail.com</a>.</p>
             </div>
           </div>
           <div style="text-align:center;">
@@ -817,7 +807,7 @@
       const h = canvas.height;
       ctx.clearRect(0, 0, w, h);
 
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+      ctx.strokeStyle = 'rgba(233, 213, 255, 0.08)';
       ctx.lineWidth = 1;
       for (let i = 1; i < 4; i++) {
         const y = (h / 4) * i;
@@ -828,7 +818,7 @@
       }
 
       const midY = h * 0.56;
-      ctx.strokeStyle = 'rgba(0, 212, 255, 0.35)';
+      ctx.strokeStyle = 'rgba(168, 85, 247, 0.38)';
       ctx.beginPath();
       ctx.moveTo(0, midY);
       ctx.lineTo(w, midY);
@@ -850,8 +840,8 @@
       }
 
       const fillGrad = ctx.createLinearGradient(0, 0, 0, h);
-      fillGrad.addColorStop(0, 'rgba(0, 212, 255, 0.40)');
-      fillGrad.addColorStop(1, 'rgba(168, 85, 247, 0.02)');
+      fillGrad.addColorStop(0, 'rgba(168, 85, 247, 0.45)');
+      fillGrad.addColorStop(1, 'rgba(192, 132, 252, 0.03)');
 
       ctx.beginPath();
       ctx.moveTo(0, midY);
@@ -862,8 +852,8 @@
       ctx.fill();
 
       const lineGrad = ctx.createLinearGradient(0, 0, w, 0);
-      lineGrad.addColorStop(0, '#00D4FF');
-      lineGrad.addColorStop(1, '#A855F7');
+      lineGrad.addColorStop(0, '#A855F7');
+      lineGrad.addColorStop(1, '#E9D5FF');
 
       ctx.beginPath();
       pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));

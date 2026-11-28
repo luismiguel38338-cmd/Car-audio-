@@ -1,5 +1,5 @@
-• Phone-first streamlined Home and Music library experience with quick Mix, Favorites, and Bass Mode access.
-• Smoother Media3 playback, cached album artwork, editable queue, and sleep timer.
-• Refined Epic Violet DSP Pro OLED glassmorphism design across all modules.
-• 10/31-band & parametric EQ, Bass Boost with anti-clipping limiter, legal Jamendo API v3 streaming, and resumable offline downloads.
-• Optimized memory and battery footprint for modest Android devices.
+• New official Car Audio DSP Pro crest logo in Deep OLED Black, Neon Purple, and Lilac with updated adaptive launcher icon.
+• Complete DSP control console redesign: live telemetry strip, 3-band tonal console, HPF/LPF slope selectors (12–48 dB/oct), harmonic levels, full MBC compressor controls, and quick volume step buttons.
+• Fixed DSP parameter range alignments and full persistence for parametric EQ, crossovers, and compressor settings.
+• Completely removed Google Sign-In & Firebase; 100% local FOSS build ready for F-Droid and GitHub Releases.
+• 15 unlocked calibrated presets, live A/B comparison, 3D cabin visualizer, and battery-saving Lite Mode.

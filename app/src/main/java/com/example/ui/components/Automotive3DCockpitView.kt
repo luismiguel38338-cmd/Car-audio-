@@ -274,7 +274,7 @@ private fun DrawScope.drawPerspectiveCarCockpit3D(
         )
         drawCircle(
             brush = Brush.radialGradient(
-                listOf(Color.White, theme.primaryColor, Color(0xFF1F2937)),
+                listOf(Color.White, theme.primaryColor, Color(0xFF120C22)),
                 center = center,
                 radius = tweeterRadius
             ),
@@ -346,7 +346,7 @@ private fun DrawScope.drawDualSubwooferRack3D(
     val ampTopLeft = Offset(w * 0.5f - ampW / 2f, h * 0.16f)
     drawRoundRect(
         brush = Brush.verticalGradient(
-            listOf(Color(0xFF334155), Color(0xFF1E293B), Color(0xFF0F172A))
+            listOf(Color(0xFF2D1F4F), Color(0xFF191230), Color(0xFF090612))
         ),
         topLeft = ampTopLeft,
         size = Size(ampW, ampH),
@@ -421,7 +421,7 @@ private fun DrawScope.drawSpeakerCone3D(
     // Chrome / metallic mounting frame
     drawCircle(
         brush = Brush.linearGradient(
-            listOf(Color(0xFFE2E8F0), Color(0xFF475569), Color(0xFF94A3B8)),
+            listOf(Color(0xFFE9D5FF), Color(0xFF2D1F4F), Color(0xFFA79EC0)),
             start = Offset(center.x - outerRadius, center.y - outerRadius),
             end = Offset(center.x + outerRadius, center.y + outerRadius)
         ),
@@ -431,7 +431,7 @@ private fun DrawScope.drawSpeakerCone3D(
 
     // Ribbed dark rubber surround
     drawCircle(
-        color = Color(0xFF0F172A),
+        color = Color(0xFF090612),
         radius = outerRadius * 0.86f,
         center = center
     )
@@ -446,7 +446,7 @@ private fun DrawScope.drawSpeakerCone3D(
     val coneRadius = outerRadius * (0.72f + excursion * 0.04f)
     drawCircle(
         brush = Brush.radialGradient(
-            listOf(Color(0xFF334155), Color(0xFF1E293B), Color(0xFF090D14)),
+            listOf(Color(0xFF2D1F4F), Color(0xFF191230), Color(0xFF05040A)),
             center = center,
             radius = coneRadius
         ),
@@ -461,7 +461,7 @@ private fun DrawScope.drawSpeakerCone3D(
             listOf(
                 Color.White.copy(alpha = 0.85f),
                 ringColor.copy(alpha = 0.75f),
-                Color(0xFF0F172A)
+                Color(0xFF0E0A1B)
             ),
             center = Offset(center.x - capRadius * 0.25f, center.y - capRadius * 0.25f),
             radius = capRadius

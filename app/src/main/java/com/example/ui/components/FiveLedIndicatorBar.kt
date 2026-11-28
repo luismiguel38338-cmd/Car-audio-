@@ -38,16 +38,16 @@ import androidx.compose.ui.unit.sp
 import com.example.model.CarAudioThemeType
 
 /**
- * Commercial Studio Signal Bar palette:
- * Graphite / Silver / Crisp White / Discreet Ice Blue.
+ * Paleta morado/lila unificada para la barra de señal y bandas.
  */
 object StudioLedColors {
-    val SILVER = Color(0xFFD6DCE5)
-    val ICE_BLUE = Color(0xFF78B7E8)
-    val WHITE = Color(0xFFF5F7FA)
+    val PURPLE = Color(0xFFA855F7)
+    val LILAC = Color(0xFFC084FC)
+    val SILVER_LILAC = Color(0xFFE9D5FF)
+    val WHITE = Color(0xFFF8FAFC)
 
     val bandLabels: List<String> = listOf("SUB", "GRAVE", "MEDIO", "PRES", "AGUD")
-    val bandColors: List<Color> = listOf(ICE_BLUE, SILVER, WHITE, SILVER, ICE_BLUE)
+    val bandColors: List<Color> = listOf(LILAC, PURPLE, SILVER_LILAC, PURPLE, LILAC)
 }
 
 /**

@@ -4,27 +4,21 @@
 -keepattributes SourceFile,LineNumberTable,*Annotation*,Signature,InnerClasses,EnclosingMethod
 -renamesourcefileattribute SourceFile
 
-# Preserve entry points, foreground services & broadcast receivers
+# Preserve entry points, widgets & broadcast receivers
 -keep class com.example.MainActivity { *; }
--keep class com.example.service.CarAudioPlaybackService { *; }
--keep class com.example.service.FloatingEqualizerService { *; }
 -keep class com.example.receiver.AudioSessionReceiver { *; }
+-keep class com.example.widget.** { *; }
 
 # Preserve ViewModel constructors invoked by ViewModelProvider
 -keepclassmembers class * extends androidx.lifecycle.AndroidViewModel {
     public <init>(android.app.Application);
 }
 
-# Preserve models, Firestore POJOs (@DocumentId / @ServerTimestamp / @IgnoreExtraProperties), auth, online & repositories
+# Preserve local models and preferences store
 -keep class com.example.model.** { *; }
--keep class com.example.auth.** { *; }
 -keep class com.example.data.** { *; }
--keep class com.example.online.** { *; }
--keep class com.example.downloads.** { *; }
 -keepclassmembers class com.example.model.** { *; }
 
-# Preserve Android Media3 & Credential Manager reflection classes
+# Preserve Android Media3 reflection classes
 -keep class androidx.media3.** { *; }
--keep class androidx.credentials.** { *; }
--keep class com.google.android.libraries.identity.googleid.** { *; }
 -dontwarn com.google.errorprone.annotations.**

@@ -10,15 +10,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -109,7 +108,10 @@ fun GraphicEqTab(
                 OutlinedButton(
                     onClick = onResetFlat,
                     shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, theme.primaryColor.copy(alpha = 0.5f))
+                    border = BorderStroke(1.dp, theme.primaryColor.copy(alpha = 0.55f)),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag(if (is31BandMode) "eq31_reset_flat_button" else "eq10_reset_flat_button")
                 ) {
                     Text("Plano 0 dB", color = theme.textColor, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
                 }
@@ -245,13 +247,18 @@ fun ParametricEqTab(
                             FilterChip(
                                 selected = pb.filterType == fType,
                                 onClick = { onUpdateBand(pb.id, pb.freqHz, pb.gainDb, pb.q, fType, pb.enabled) },
-                                label = { Text(fType.label, fontSize = 10.sp) },
+                                label = { Text(fType.label, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold) },
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (pb.filterType == fType) theme.accentColor else theme.borderColor
+                                ),
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = theme.primaryColor,
                                     selectedLabelColor = theme.onPrimaryColor,
                                     containerColor = theme.backgroundColor.copy(alpha = 0.85f),
                                     labelColor = theme.textColor
-                                )
+                                ),
+                                modifier = Modifier.heightIn(min = 48.dp)
                             )
                         }
                     }
@@ -292,19 +299,16 @@ fun ParametricEqTab(
 }
 
 @Composable
-fun PresetsAndCloudTab(
+fun PresetsAndProfilesTab(
     theme: CarAudioThemeType,
     presets: List<EqPresetItem>,
     activePresetName: String,
     customProfiles: List<CustomSoundProfile>,
-    isVipUnlocked: Boolean,
-    cloudSyncActive: Boolean,
     onSelectPreset: (EqPresetItem) -> Unit,
     onDeletePreset: (EqPresetItem) -> Unit,
     onSaveSoundProfile: (name: String, desc: String) -> Unit,
     onApplySoundProfile: (CustomSoundProfile) -> Unit,
-    onDeleteSoundProfile: (String) -> Unit,
-    onOpenVipZone: () -> Unit
+    onDeleteSoundProfile: (String) -> Unit
 ) {
     var showSaveDialog by remember { mutableStateOf(false) }
     var profileName by remember { mutableStateOf("") }
@@ -314,11 +318,11 @@ fun PresetsAndCloudTab(
         AlertDialog(
             onDismissRequest = { showSaveDialog = false },
             containerColor = theme.cardColor,
-            title = { Text("Guardar Configuración DSP", color = theme.textColor, fontWeight = FontWeight.Black) },
+            title = { Text("Guardar Perfil DSP Local", color = theme.textColor, fontWeight = FontWeight.Black) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "Guarda todas tus bandas EQ, bajos, balance y filtros en el dispositivo y en tu nube Firestore.",
+                        text = "Guarda todas tus bandas EQ, graves, balance y filtros localmente en el dispositivo.",
                         color = theme.textSecondaryColor,
                         fontSize = 11.5.sp
                     )
@@ -332,7 +336,7 @@ fun PresetsAndCloudTab(
                     OutlinedTextField(
                         value = profileDesc,
                         onValueChange = { profileDesc = it },
-                        label = { Text("Descripción (ej. Auriculares Estudio)") },
+                        label = { Text("Descripción (ej. Subwoofers Cabina)") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -363,7 +367,7 @@ fun PresetsAndCloudTab(
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         GlowActionButton(
-            text = "Guardar Configuración Actual (Local y Nube)",
+            text = "Guardar Configuración Actual (Perfil Local)",
             theme = theme,
             onClick = { showSaveDialog = true },
             isPrimary = true,
@@ -372,7 +376,7 @@ fun PresetsAndCloudTab(
             },
             modifier = Modifier
                 .fillMaxWidth()
-                .testTag("audiolab_save_cloud_profile_button")
+                .testTag("audiolab_save_profile_button")
         )
 
         if (customProfiles.isNotEmpty()) {
@@ -381,19 +385,12 @@ fun PresetsAndCloudTab(
                     modifier = Modifier.padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("PERFILES GUARDADOS", color = theme.silverDetailColor, fontSize = 12.sp, fontWeight = FontWeight.Black)
-                        if (cloudSyncActive) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Icon(Icons.Default.CloudDone, contentDescription = null, tint = theme.accentColor, modifier = Modifier.size(14.dp))
-                                Text("Firestore", color = theme.accentColor, fontSize = 10.sp)
-                            }
-                        }
-                    }
+                    Text(
+                        text = "PERFILES LOCALES GUARDADOS (${customProfiles.size})",
+                        color = theme.silverDetailColor,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Black
+                    )
 
                     customProfiles.forEach { prof ->
                         val active = activePresetName == prof.name
@@ -402,9 +399,10 @@ fun PresetsAndCloudTab(
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(if (active) theme.primaryColor.copy(alpha = 0.22f) else theme.backgroundColor.copy(alpha = 0.85f))
-                                .border(1.dp, if (active) theme.accentColor else theme.cardColor, RoundedCornerShape(10.dp))
+                                .border(1.dp, if (active) theme.accentColor else theme.borderColor, RoundedCornerShape(10.dp))
                                 .clickable { onApplySoundProfile(prof) }
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                                .padding(horizontal = 12.dp, vertical = 10.dp)
+                                .testTag("custom_profile_${prof.id}"),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
@@ -412,7 +410,7 @@ fun PresetsAndCloudTab(
                                 Text(prof.name, color = theme.textColor, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
                                 Text(prof.description, color = theme.textSecondaryColor, fontSize = 10.5.sp)
                             }
-                            IconButton(onClick = { onDeleteSoundProfile(prof.id) }, modifier = Modifier.size(40.dp)) {
+                            IconButton(onClick = { onDeleteSoundProfile(prof.id) }, modifier = Modifier.size(48.dp)) {
                                 Icon(Icons.Default.Delete, contentDescription = "Eliminar perfil", tint = theme.textSecondaryColor, modifier = Modifier.size(18.dp))
                             }
                         }
@@ -426,39 +424,28 @@ fun PresetsAndCloudTab(
                 modifier = Modifier.padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text("PRESETS DE ESTUDIO", color = theme.silverDetailColor, fontSize = 12.sp, fontWeight = FontWeight.Black)
+                Text("PRESETS CALIBRADOS DE ESTUDIO", color = theme.silverDetailColor, fontSize = 12.sp, fontWeight = FontWeight.Black)
                 presets.forEach { preset ->
                     val selected = activePresetName == preset.name
-                    val locked = preset.isVip && !isVipUnlocked
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(10.dp))
                             .background(if (selected) theme.primaryColor.copy(alpha = 0.22f) else theme.backgroundColor.copy(alpha = 0.85f))
-                            .border(1.dp, if (selected) theme.accentColor else theme.cardColor, RoundedCornerShape(10.dp))
-                            .clickable {
-                                if (locked) onOpenVipZone() else onSelectPreset(preset)
-                            }
+                            .border(1.dp, if (selected) theme.accentColor else theme.borderColor, RoundedCornerShape(10.dp))
+                            .clickable { onSelectPreset(preset) }
                             .padding(horizontal = 12.dp, vertical = 10.dp)
                             .testTag("eq_preset_${preset.name}"),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(preset.name, color = theme.textColor, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
-                                if (preset.isVip) {
-                                    Text("VIP", color = theme.accentColor, fontSize = 9.sp, fontWeight = FontWeight.Black)
-                                }
-                            }
+                            Text(preset.name, color = theme.textColor, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
                             Text(preset.description, color = theme.textSecondaryColor, fontSize = 10.5.sp)
                         }
-                        when {
-                            locked -> Icon(Icons.Default.Lock, contentDescription = "Preset VIP", tint = theme.textSecondaryColor, modifier = Modifier.size(16.dp))
-                            preset.isCustom && preset.name != "Custom" -> {
-                                IconButton(onClick = { onDeletePreset(preset) }, modifier = Modifier.size(36.dp)) {
-                                    Icon(Icons.Default.Delete, contentDescription = "Eliminar preset", tint = theme.textSecondaryColor, modifier = Modifier.size(16.dp))
-                                }
+                        if (preset.isCustom && preset.name != "Custom") {
+                            IconButton(onClick = { onDeletePreset(preset) }, modifier = Modifier.size(48.dp)) {
+                                Icon(Icons.Default.Delete, contentDescription = "Eliminar preset", tint = theme.textSecondaryColor, modifier = Modifier.size(18.dp))
                             }
                         }
                     }

@@ -4,10 +4,12 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
+import android.media.AudioAttributes
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioManager
+import android.media.AudioPlaybackConfiguration
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.media.audiofx.AudioEffect
@@ -15,19 +17,19 @@ import android.media.audiofx.BassBoost
 import android.media.audiofx.DynamicsProcessing
 import android.media.audiofx.Equalizer
 import android.media.audiofx.LoudnessEnhancer
-import android.media.audiofx.Virtualizer
 import android.media.audiofx.Visualizer
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import android.view.KeyEvent
 import androidx.core.content.ContextCompat
-import java.util.UUID
 import com.example.model.AudioSessionTarget
-import com.example.model.AudioTrackItem
 import com.example.model.DspCapabilityReport
 import com.example.model.DspEngineStatus
 import com.example.model.DspSettings
 import com.example.model.EqualizerSettings
+import com.example.model.ExternalSessionState
 import com.example.model.FaultSeverity
 import com.example.model.OutputDeviceStatus
 import com.example.model.OutputKind
@@ -41,6 +43,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.util.UUID
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -60,7 +63,8 @@ class CarAudioEngine(private val context: Context) {
     // Real Android AudioFx pipeline
     private var equalizerFx: Equalizer? = null
     private var bassBoostFx: BassBoost? = null
-    private var virtualizerFx: Virtualizer? = null
+    @Suppress("DEPRECATION")
+    private var virtualizerFx: android.media.audiofx.Virtualizer? = null
     private var loudnessEnhancerFx: LoudnessEnhancer? = null
     private var dynamicsProcessingFx: DynamicsProcessing? = null
     @Volatile private var useDynamicsProcessingPostEq: Boolean = false
@@ -127,16 +131,14 @@ class CarAudioEngine(private val context: Context) {
     @Volatile var splCalibrationOffsetDb: Float = 0.0f
     @Volatile var splWeighting: SplWeighting = SplWeighting.C_WEIGHTING
 
-    // Playback state mirrored from Media3 ExoPlayer service
+    // Official system playback detection & external session routing
     @Volatile var isPlaying = false
         private set
-    @Volatile var playbackPositionSeconds = 0
-        private set
-    @Volatile var currentTrack: AudioTrackItem? = null
+    @Volatile var externalSessionState: ExternalSessionState = ExternalSessionState()
         private set
     var onPlaybackStateChangedListener: (() -> Unit)? = null
 
-    @Volatile var volumeFactor: Float = 0.85f
+    @Volatile var volumeFactor: Float = 0.75f
         private set
     var onVolumeChangedListener: ((Float) -> Unit)? = null
     @Volatile private var isVisualizerUiActive = true
@@ -146,7 +148,7 @@ class CarAudioEngine(private val context: Context) {
     // AudioFX Routing & Device Compatibility
     @Volatile var externalAudioSessionId: Int = 0
         private set
-    @Volatile var lastActiveSessionPackage: String = "Sistema / Apps"
+    @Volatile var lastActiveSessionPackage: String? = null
         private set
     @Volatile var sessionTarget: AudioSessionTarget = AudioSessionTarget.GLOBAL_MIX_BEST_EFFORT
         private set
@@ -160,8 +162,7 @@ class CarAudioEngine(private val context: Context) {
         private set
     var onSettingsChangedListener: ((DspSettings, EqualizerSettings) -> Unit)? = null
     var onAudioFaultListener: ((title: String, detail: String, severity: FaultSeverity) -> Unit)? = null
-    var onPlaybackErrorListener: ((title: String, detail: String) -> Unit)? = null
-    @Volatile var fxEngineStatus: String = "Esperando sesión de audio Media3..."
+    @Volatile var fxEngineStatus: String = "Enlazando procesador AudioFX del sistema..."
         private set
     @Volatile var capabilityReport: DspCapabilityReport = DspCapabilityReport()
         private set
@@ -176,11 +177,28 @@ class CarAudioEngine(private val context: Context) {
         }
     }
 
+    private val playbackCallback: Any? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        object : AudioManager.AudioPlaybackCallback() {
+            override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>?) {
+                handlePlaybackConfigsChanged(configs)
+            }
+        }
+    } else null
+
     init {
+        volumeFactor = getSystemMusicVolumeFraction()
         refreshOutputDeviceStatus()
+        refreshActivePlaybackSession()
         try {
             audioManager.registerAudioDeviceCallback(audioDeviceCallback, mainHandler)
         } catch (_: Throwable) {}
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                (playbackCallback as? AudioManager.AudioPlaybackCallback)?.let { cb ->
+                    audioManager.registerAudioPlaybackCallback(cb, mainHandler)
+                }
+            } catch (_: Throwable) {}
+        }
     }
 
     companion object {
@@ -217,13 +235,6 @@ class CarAudioEngine(private val context: Context) {
             return sqrt(f1 * f2)
         }
 
-        /**
-         * Pure acoustic transfer curve per frequency with anti-double-processing awareness:
-         * - When [includeBassBoostInCurve] is true (DynamicsProcessing 31-band active), BassBoost is integrated
-         *   here while hardware BassBoost / Equalizer / LoudnessEnhancer stay disabled.
-         * - When [includeBassBoostInCurve] is false (legacy Equalizer + BassBoost fallback), BassBoost is delegated
-         *   solely to hardware BassBoost so low frequencies are never boosted twice.
-         */
         fun computeEffectiveBandGainDb(
             freqHz: Int,
             dsp: DspSettings,
@@ -317,7 +328,7 @@ class CarAudioEngine(private val context: Context) {
                 gainDb += (dsp.loudnessGainDb * 0.42f * trebleWeight).toFloat()
             }
 
-            // VIP Tube Warmth
+            // Tube Warmth
             if (dsp.tubeWarmthLevel > 0.1f) {
                 val warmOct = abs(log10(fDouble / 210.0)) / log10(2.0)
                 val warmW = exp(-0.5 * (warmOct / 0.85).pow(2.0)).toFloat()
@@ -328,7 +339,7 @@ class CarAudioEngine(private val context: Context) {
                 }
             }
 
-            // VIP Hi-Res Studio Clarity & Air
+            // Hi-Res Studio Clarity & Air
             if (dsp.hiResQualityEnabled) {
                 if (freqHz in 200..400) {
                     val mudOct = abs(log10(fDouble / 280.0)) / log10(2.0)
@@ -402,6 +413,123 @@ class CarAudioEngine(private val context: Context) {
         }
     }
 
+    private fun resolveAppLabel(packageName: String?): String? {
+        if (packageName.isNullOrBlank()) return null
+        return try {
+            val pm = context.packageManager
+            val info = pm.getApplicationInfo(packageName, 0)
+            pm.getApplicationLabel(info).toString().takeIf { it.isNotBlank() } ?: packageName
+        } catch (_: Throwable) {
+            packageName
+        }
+    }
+
+    fun refreshActivePlaybackSession() {
+        val configs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            runCatching { audioManager.activePlaybackConfigurations }.getOrNull()
+        } else null
+        handlePlaybackConfigsChanged(configs)
+    }
+
+    private fun handlePlaybackConfigsChanged(configs: List<AudioPlaybackConfiguration>?) {
+        val mediaConfigs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && configs != null) {
+            configs.filter { cfg ->
+                val usage = cfg.audioAttributes.usage
+                usage == AudioAttributes.USAGE_MEDIA ||
+                    usage == AudioAttributes.USAGE_GAME ||
+                    usage == AudioAttributes.USAGE_UNKNOWN
+            }
+        } else emptyList()
+
+        val systemMusicActive = runCatching { audioManager.isMusicActive }.getOrDefault(false)
+        val playingNow = systemMusicActive || mediaConfigs.isNotEmpty()
+        isPlaying = playingNow
+
+        val pkg = lastActiveSessionPackage?.takeIf { it.isNotBlank() }
+        externalSessionState = ExternalSessionState(
+            audioSessionId = if (externalAudioSessionId > 0) externalAudioSessionId else activeAudioSessionId.coerceAtLeast(0),
+            sourcePackageName = pkg,
+            sourceAppLabel = resolveAppLabel(pkg),
+            isSystemMusicActive = systemMusicActive,
+            isPlaying = playingNow,
+            trackTitle = null,
+            artistName = null,
+            albumName = null,
+            hasArtwork = false,
+            activeStreamsCount = mediaConfigs.size,
+            isMetadataRestrictedByPolicy = true
+        )
+
+        if (playingNow && isVisualizerUiActive) {
+            ensureVisualizerAttached()
+        }
+        try {
+            visualizerFx?.enabled = isVisualizerUiActive && playingNow
+        } catch (_: Throwable) {}
+
+        if (!playingNow && !isMicRtaActive) {
+            leftVuLevel = 0f
+            rightVuLevel = 0f
+            bassEnergy = 0f
+            midEnergy = 0f
+            trebleEnergy = 0f
+        }
+        onPlaybackStateChangedListener?.invoke()
+    }
+
+    fun dispatchMediaPlayPause() {
+        sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+        mainHandler.postDelayed({ refreshActivePlaybackSession() }, 220L)
+    }
+
+    fun dispatchMediaNext() {
+        sendMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT)
+        mainHandler.postDelayed({ refreshActivePlaybackSession() }, 220L)
+    }
+
+    fun dispatchMediaPrevious() {
+        sendMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+        mainHandler.postDelayed({ refreshActivePlaybackSession() }, 220L)
+    }
+
+    private fun sendMediaKey(keyCode: Int) {
+        try {
+            val now = SystemClock.uptimeMillis()
+            val down = KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0)
+            val up = KeyEvent(now, now, KeyEvent.ACTION_UP, keyCode, 0)
+            audioManager.dispatchMediaKeyEvent(down)
+            audioManager.dispatchMediaKeyEvent(up)
+        } catch (_: Throwable) {}
+    }
+
+    fun getSystemMusicVolumeFraction(): Float {
+        return try {
+            val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+            val min = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                audioManager.getStreamMinVolume(AudioManager.STREAM_MUSIC)
+            } else 0
+            val cur = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+            val span = (max - min).coerceAtLeast(1)
+            ((cur - min).toFloat() / span.toFloat()).coerceIn(0f, 1f)
+        } catch (_: Throwable) {
+            volumeFactor
+        }
+    }
+
+    fun setSystemMusicVolumeFraction(fraction: Float) {
+        val clamped = fraction.coerceIn(0f, 1f)
+        volumeFactor = clamped
+        try {
+            val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+            val min = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                audioManager.getStreamMinVolume(AudioManager.STREAM_MUSIC)
+            } else 0
+            val target = (min + ((max - min) * clamped)).toInt().coerceIn(min, max)
+            audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
+        } catch (_: Throwable) {}
+        onVolumeChangedListener?.invoke(clamped)
+    }
+
     fun refreshOutputDeviceStatus() {
         try {
             val devices = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
@@ -453,11 +581,11 @@ class CarAudioEngine(private val context: Context) {
 
     fun setVisualizerActive(active: Boolean) {
         isVisualizerUiActive = active
-        if (active && isPlaying && activeAudioSessionId > 0) {
+        if (active && isPlaying) {
             ensureVisualizerAttached()
         }
         try {
-            visualizerFx?.enabled = active && isPlaying && activeAudioSessionId > 0
+            visualizerFx?.enabled = active && isPlaying
         } catch (_: Throwable) {}
     }
 
@@ -477,65 +605,33 @@ class CarAudioEngine(private val context: Context) {
         return snapshot
     }
 
-    fun attachToPlayerSession(sessionId: Int) {
-        if (sessionId <= 0) return
-        sessionTarget = AudioSessionTarget.INTERNAL_PLAYER
-        attachAudioFx(sessionId, currentDspSettings, currentEqualizerSettings)
-    }
-
-    fun syncPlaybackStateFromMedia3(
-        track: AudioTrackItem?,
-        playing: Boolean,
-        positionSeconds: Int
-    ) {
-        currentTrack = track
-        isPlaying = playing
-        playbackPositionSeconds = positionSeconds.coerceAtLeast(0)
-        if (playing && isVisualizerUiActive && activeAudioSessionId > 0) {
-            ensureVisualizerAttached()
-        }
-        try {
-            visualizerFx?.enabled = isVisualizerUiActive && playing && activeAudioSessionId > 0
-        } catch (_: Throwable) {}
-        if (!playing) {
-            leftVuLevel = 0f
-            rightVuLevel = 0f
-            bassEnergy = 0f
-            midEnergy = 0f
-            trebleEnergy = 0f
-        }
-        onPlaybackStateChangedListener?.invoke()
-    }
-
     fun attachToGlobalSystemSession(dsp: DspSettings? = null, eq: EqualizerSettings? = null) {
         val targetDsp = dsp ?: currentDspSettings
         val targetEq = eq ?: currentEqualizerSettings
         sessionTarget = AudioSessionTarget.GLOBAL_MIX_BEST_EFFORT
         attachAudioFx(0, targetDsp, targetEq)
+        refreshActivePlaybackSession()
     }
 
     fun onExternalSessionOpened(sessionId: Int, packageName: String?) {
         if (sessionId >= 0) {
             externalAudioSessionId = sessionId
-            lastActiveSessionPackage = packageName ?: "Reproductor Externo"
-            if (!isPlaying) {
-                sessionTarget = if (sessionId > 0) {
-                    AudioSessionTarget.EXTERNAL_APP
-                } else {
-                    AudioSessionTarget.GLOBAL_MIX_BEST_EFFORT
-                }
-                attachAudioFx(sessionId, currentDspSettings, currentEqualizerSettings)
+            lastActiveSessionPackage = packageName?.takeIf { it.isNotBlank() }
+            sessionTarget = if (sessionId > 0) {
+                AudioSessionTarget.EXTERNAL_APP
+            } else {
+                AudioSessionTarget.GLOBAL_MIX_BEST_EFFORT
             }
+            attachAudioFx(sessionId, currentDspSettings, currentEqualizerSettings)
+            refreshActivePlaybackSession()
         }
     }
 
     fun onExternalSessionClosed(sessionId: Int) {
         if (externalAudioSessionId == sessionId) {
             externalAudioSessionId = 0
-            lastActiveSessionPackage = "Sistema / Apps"
-            if (!isPlaying) {
-                attachToGlobalSystemSession()
-            }
+            lastActiveSessionPackage = null
+            attachToGlobalSystemSession()
         }
     }
 
@@ -597,14 +693,6 @@ class CarAudioEngine(private val context: Context) {
         onSettingsChangedListener?.invoke(updatedDsp, currentEqualizerSettings)
     }
 
-    fun setQuickLoudness(gainDb: Float) {
-        val clamped = gainDb.coerceIn(-12f, 18f)
-        val updatedDsp = currentDspSettings.copy(preampDb = clamped)
-        currentDspSettings = updatedDsp
-        applyDspSettings(updatedDsp, currentEqualizerSettings)
-        onSettingsChangedListener?.invoke(updatedDsp, currentEqualizerSettings)
-    }
-
     fun toggleMasterPower(enabled: Boolean) {
         val updatedDsp = currentDspSettings.copy(dspMasterEnabled = enabled)
         currentDspSettings = updatedDsp
@@ -612,76 +700,8 @@ class CarAudioEngine(private val context: Context) {
         onSettingsChangedListener?.invoke(updatedDsp, currentEqualizerSettings)
     }
 
-    fun applyQuickPreset(presetName: String) {
-        val bands5: FloatArray
-        val bassDb: Float
-        val preampDb: Float
-        when (presetName.uppercase()) {
-            "GRAVES" -> {
-                bands5 = floatArrayOf(7f, 4f, -1f, 2f, 4f)
-                bassDb = 8f
-                preampDb = 2f
-            }
-            "VOCAL" -> {
-                bands5 = floatArrayOf(0f, 0f, 5f, 4f, 2f)
-                bassDb = 1f
-                preampDb = 2f
-            }
-            "ROCK" -> {
-                bands5 = floatArrayOf(5f, 3f, -1f, 4f, 5f)
-                bassDb = 4f
-                preampDb = 1f
-            }
-            "CLUB" -> {
-                bands5 = floatArrayOf(8f, 5f, 0f, 4f, 6f)
-                bassDb = 10f
-                preampDb = 3f
-            }
-            else -> {
-                bands5 = floatArrayOf(0f, 0f, 0f, 0f, 0f)
-                bassDb = 0f
-                preampDb = 0f
-            }
-        }
-        val new31 = MutableList(31) { idx ->
-            when {
-                idx <= 6 -> bands5[0]
-                idx <= 12 -> bands5[1]
-                idx <= 18 -> bands5[2]
-                idx <= 24 -> bands5[3]
-                else -> bands5[4]
-            }
-        }
-        val new15 = MutableList(15) { idx ->
-            when {
-                idx <= 2 -> bands5[0]
-                idx <= 5 -> bands5[1]
-                idx <= 8 -> bands5[2]
-                idx <= 11 -> bands5[3]
-                else -> bands5[4]
-            }
-        }
-        val updatedEq = currentEqualizerSettings.copy(
-            bands10 = EqualizerSettings.bands10From31(new31),
-            bands31 = new31,
-            bands15 = new15,
-            isEnabled = true,
-            activePresetName = presetName
-        )
-        val updatedDsp = currentDspSettings.copy(
-            bassBoostEnabled = bassDb > 0.5f,
-            bassBoostDb = bassDb,
-            preampDb = preampDb
-        )
-        currentEqualizerSettings = updatedEq
-        currentDspSettings = updatedDsp
-        applyDspSettings(updatedDsp, updatedEq)
-        onSettingsChangedListener?.invoke(updatedDsp, updatedEq)
-    }
-
     fun setVolume(volume: Float) {
-        volumeFactor = volume.coerceIn(0f, 1f)
-        onVolumeChangedListener?.invoke(volumeFactor)
+        setSystemMusicVolumeFraction(volume)
     }
 
     private fun attachAudioFx(sessionId: Int, dsp: DspSettings, eq: EqualizerSettings) {
@@ -694,7 +714,6 @@ class CarAudioEngine(private val context: Context) {
             activeAudioSessionId = sessionId
             releaseAudioFxLocked()
 
-            // 1. Hardware DynamicsProcessing (API 28+: unified 31-band PostEQ + MBC + Limiter + Balance InputGain)
             useDynamicsProcessingPostEq = false
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 try {
@@ -735,7 +754,6 @@ class CarAudioEngine(private val context: Context) {
                 }
             }
 
-            // 2. Fallback Equalizer + LoudnessEnhancer + BassBoost (NEVER instantiated simultaneously with DynamicsProcessing!)
             if (!useDynamicsProcessingPostEq) {
                 try {
                     equalizerFx = Equalizer(0, sessionId)
@@ -754,9 +772,9 @@ class CarAudioEngine(private val context: Context) {
                 }
             }
 
-            // 3. Hardware Virtualizer (Stereo Spatializer)
             try {
-                virtualizerFx = Virtualizer(0, sessionId)
+                @Suppress("DEPRECATION")
+                virtualizerFx = android.media.audiofx.Virtualizer(0, sessionId)
             } catch (_: Throwable) {
                 virtualizerFx = null
             }
@@ -770,6 +788,7 @@ class CarAudioEngine(private val context: Context) {
             }
             val bassSupported = useDynamicsProcessingPostEq ||
                 runCatching { bassBoostFx?.strengthSupported == true }.getOrDefault(false)
+            @Suppress("DEPRECATION")
             val virtSupported = runCatching { virtualizerFx?.strengthSupported == true }.getOrDefault(false)
 
             val summary = when {
@@ -777,7 +796,7 @@ class CarAudioEngine(private val context: Context) {
                 useDynamicsProcessingPostEq -> "DynamicsProcessing 31B + Dinámica (Sin doble proceso)"
                 equalizerFx != null -> "Ecualizador Nativo (${eqBandCount}B) + BassBoost Hardware"
                 bassBoostFx != null -> "Solo BassBoost Hardware (EQ limitado)"
-                else -> "Modo Compatibilidad (AudioFX restringido por sesión)"
+                else -> "Modo Compatibilidad (AudioFX restringido en sesión global)"
             }
             val engineStatus = computeEngineStatus(dsp)
             fxEngineStatus = summary
@@ -797,15 +816,7 @@ class CarAudioEngine(private val context: Context) {
                 engineSummary = summary
             )
 
-            if (!useDynamicsProcessingPostEq && equalizerFx == null && sessionId > 0) {
-                onAudioFaultListener?.invoke(
-                    "Motor AudioFX Limitado",
-                    "Este dispositivo no expuso el módulo completo de ecualización en hardware para la sesión actual.",
-                    FaultSeverity.WARNING
-                )
-            }
-
-            if (sessionId > 0 && isVisualizerUiActive && isPlaying) {
+            if (sessionId >= 0 && isVisualizerUiActive && isPlaying) {
                 ensureVisualizerAttachedLocked(sessionId)
             }
         }
@@ -832,15 +843,14 @@ class CarAudioEngine(private val context: Context) {
     }
 
     fun ensureVisualizerAttached() {
-        val sid = activeAudioSessionId
-        if (sid <= 0) return
+        val sid = activeAudioSessionId.coerceAtLeast(0)
         synchronized(fxLock) {
             ensureVisualizerAttachedLocked(sid)
         }
     }
 
     private fun ensureVisualizerAttachedLocked(sessionId: Int) {
-        if (sessionId <= 0 || visualizerFx != null) return
+        if (sessionId < 0 || visualizerFx != null) return
         if (visualizerFailedSessionId == sessionId) return
         if (!isVisualizerUiActive || !isPlaying) return
         if (!hasRecordAudioPermission() || !isHardwareVisualizerAvailable()) return
@@ -890,42 +900,42 @@ class CarAudioEngine(private val context: Context) {
             }
         }
 
-        val now = android.os.SystemClock.uptimeMillis()
+        val now = SystemClock.uptimeMillis()
         val elapsed = now - lastHardwareCommitMs
         if (elapsed >= MIN_HARDWARE_COMMIT_INTERVAL_MS) {
             lastHardwareCommitMs = now
             pendingCommitJob?.cancel()
             pendingCommitJob = scope.launch {
-                    synchronized(fxLock) {
-                        commitHardwareParameters(currentDspSettings, currentEqualizerSettings)
-                    }
-                }
-            } else if (pendingCommitJob == null || pendingCommitJob?.isActive != true) {
-                pendingCommitJob = scope.launch {
-                    delay(MIN_HARDWARE_COMMIT_INTERVAL_MS)
-                    lastHardwareCommitMs = android.os.SystemClock.uptimeMillis()
-                    synchronized(fxLock) {
-                        commitHardwareParameters(currentDspSettings, currentEqualizerSettings)
-                    }
+                synchronized(fxLock) {
+                    commitHardwareParameters(currentDspSettings, currentEqualizerSettings)
                 }
             }
-            capabilityReport = capabilityReport.copy(
-                dynamicsProcessingActive = useDynamicsProcessingPostEq && dsp.dspMasterEnabled,
-                bassBoostActive = !useDynamicsProcessingPostEq && bassBoostFx != null && dsp.dspMasterEnabled,
-                virtualizerActive = virtualizerFx != null && dsp.dspMasterEnabled,
-                engineStatus = computeEngineStatus(dsp)
-            )
+        } else if (pendingCommitJob == null || pendingCommitJob?.isActive != true) {
+            pendingCommitJob = scope.launch {
+                delay(MIN_HARDWARE_COMMIT_INTERVAL_MS)
+                lastHardwareCommitMs = SystemClock.uptimeMillis()
+                synchronized(fxLock) {
+                    commitHardwareParameters(currentDspSettings, currentEqualizerSettings)
+                }
+            }
         }
+        capabilityReport = capabilityReport.copy(
+            dynamicsProcessingActive = useDynamicsProcessingPostEq && dsp.dspMasterEnabled,
+            bassBoostActive = !useDynamicsProcessingPostEq && bassBoostFx != null && dsp.dspMasterEnabled,
+            virtualizerActive = virtualizerFx != null && dsp.dspMasterEnabled,
+            engineStatus = computeEngineStatus(dsp)
+        )
+    }
 
-        private fun computeEngineStatus(dsp: DspSettings): DspEngineStatus {
-            if (!dsp.dspMasterEnabled) return DspEngineStatus.BYPASSED
-            val hasFullFx = useDynamicsProcessingPostEq || equalizerFx != null
-            return when {
-                sessionTarget == AudioSessionTarget.INTERNAL_PLAYER && hasFullFx -> DspEngineStatus.ACTIVE_INTERNAL
-                sessionTarget == AudioSessionTarget.EXTERNAL_APP && hasFullFx -> DspEngineStatus.ACTIVE_EXTERNAL
-                else -> DspEngineStatus.LIMITED_FALLBACK
-            }
+    private fun computeEngineStatus(dsp: DspSettings): DspEngineStatus {
+        if (!dsp.dspMasterEnabled) return DspEngineStatus.BYPASSED
+        val hasFullFx = useDynamicsProcessingPostEq || equalizerFx != null
+        return if (sessionTarget == AudioSessionTarget.EXTERNAL_APP && hasFullFx) {
+            DspEngineStatus.ACTIVE_EXTERNAL
+        } else {
+            DspEngineStatus.LIMITED_FALLBACK
         }
+    }
 
     private fun commitHardwareParameters(dsp: DspSettings, eq: EqualizerSettings) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && useDynamicsProcessingPostEq) {
@@ -1064,12 +1074,13 @@ class CarAudioEngine(private val context: Context) {
         }
 
         try {
+            @Suppress("DEPRECATION")
             virtualizerFx?.let { virt ->
                 if (virt.strengthSupported) {
-                    val strength = (((dsp.stereoWidthPercent - 100f) / 150f) * 1000f).toInt().coerceIn(0, 1000)
+                    val strength = (((dsp.stereoWidthPercent - 100f) / 100f) * 1000f).toInt().coerceIn(0, 1000)
                     virt.setStrength(strength.toShort())
                 }
-                virt.enabled = dsp.dspMasterEnabled && dsp.stereoWidthPercent > 105f
+                virt.enabled = dsp.dspMasterEnabled && dsp.stereoWidthPercent > 102f
             }
         } catch (_: Throwable) {}
     }
@@ -1373,6 +1384,9 @@ class CarAudioEngine(private val context: Context) {
         val step = (readSize / 128).coerceAtLeast(1)
         val numSamples = (readSize / step).coerceAtLeast(1)
 
+        var bassAccum = 0f
+        var midAccum = 0f
+        var trebleAccum = 0f
         for (i in 0 until 31) {
             val f = rtaFrequencies[i].toDouble()
             val omega = 2.0 * PI * f / sampleRate
@@ -1391,7 +1405,17 @@ class CarAudioEngine(private val context: Context) {
             val bandDb = (rawBandDb + splCalibrationOffsetDb * 0.2f).coerceIn(-60f, 0f)
             rtaLevelsDb[i] = bandDb
             rtaPeaksDb[i] = if (bandDb > rtaPeaksDb[i]) bandDb else (rtaPeaksDb[i] - 1.2f).coerceAtLeast(-60f)
+
+            val norm = ((bandDb + 54f) / 54f).coerceIn(0f, 1f)
+            when {
+                i <= 8 -> bassAccum += norm
+                i <= 21 -> midAccum += norm
+                else -> trebleAccum += norm
+            }
         }
+        bassEnergy = (bassAccum / 9f).coerceIn(0f, 1f)
+        midEnergy = (midAccum / 13f).coerceIn(0f, 1f)
+        trebleEnergy = (trebleAccum / 9f).coerceIn(0f, 1f)
         rtaDirty = true
     }
 
@@ -1408,5 +1432,12 @@ class CarAudioEngine(private val context: Context) {
         try {
             audioManager.unregisterAudioDeviceCallback(audioDeviceCallback)
         } catch (_: Throwable) {}
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                (playbackCallback as? AudioManager.AudioPlaybackCallback)?.let { cb ->
+                    audioManager.unregisterAudioPlaybackCallback(cb)
+                }
+            } catch (_: Throwable) {}
+        }
     }
 }

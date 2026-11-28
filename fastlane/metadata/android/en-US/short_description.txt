@@ -1,1 +1,1 @@
-Local music player with 10 & 31-band equalizer, Bass Boost, Subwoofer and RTA.
+Real-time Car Audio DSP processor with 31/10-band EQ, Bass Boost 3D and RTA.

@@ -42,32 +42,32 @@ fun PrivacyPolicyDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 PolicySection(
-                    title = "1. Modo Local Completo y Cuenta Google Opcional",
-                    body = "Car Audio DSP Pro funciona al 100% sin exigir registro ni cuentas. Opcionalmente, desde Perfil puedes iniciar sesión con Google para sincronizar tus presets, listas, favoritos y tema en Firebase Firestore, y eliminar tu cuenta y respaldo en la nube en cualquier momento desde el mismo panel.",
+                    title = "1. Procesamiento 100% Local y Sin Cuentas",
+                    body = "Car Audio DSP Pro funciona sin registro, sin cuentas en la nube, sin publicidad y sin rastreadores o analíticas externas. Todas tus curvas EQ (31B y 10B), perfiles por salida, snapshots A/B y ajustes permanecen exclusivamente en tu dispositivo.",
                     theme = theme
                 )
                 HorizontalDivider(color = theme.surfaceColor)
                 PolicySection(
-                    title = "2. Almacenamiento Local en tu Dispositivo",
-                    body = "Todas tus curvas de ecualización (31 y 10 bandas), perfiles por salida (Bluetooth, AUX, USB, Altavoz), snapshots A/B, listas y preferencias permanecen guardadas localmente en tu teléfono aunque no uses la nube.",
+                    title = "2. Sesiones de Audio del Sistema (Android AudioFX)",
+                    body = "La detección de reproducción y el control multimedia (Reproducir/Pausar, Siguiente, Anterior y Volumen) utilizan únicamente APIs oficiales de AudioManager y AudioPlaybackCallback. La aplicación no lee notificaciones privadas ni solicita permisos de escucha de notificaciones.",
                     theme = theme
                 )
                 HorizontalDivider(color = theme.surfaceColor)
                 PolicySection(
-                    title = "3. Archivos de Música, Jamendo API y Descargas",
-                    body = "Las canciones locales escaneadas (READ_MEDIA_AUDIO) o importadas se reproducen con Media3 / ExoPlayer sin salir de tu teléfono. Música Online consulta el catálogo público Creative Commons de Jamendo API v3 y guarda descargas autorizadas en almacenamiento privado de la app.",
+                    title = "3. Micrófono RTA y Medidor SPL Relativo (Opcional)",
+                    body = "El acceso al micrófono (RECORD_AUDIO) solo se solicita si activas el analizador acústico RTA. El audio se procesa en memoria en tiempo real para calcular espectro y SPL relativo no calibrado; nunca se graba ni se transmite fuera del teléfono.",
                     theme = theme
                 )
                 HorizontalDivider(color = theme.surfaceColor)
                 PolicySection(
-                    title = "4. Micrófono RTA Local y SPL Relativo (Opcional)",
-                    body = "El analizador acústico mediante micrófono (RECORD_AUDIO) solo se activa cuando lo pulsas manualmente. Se procesa únicamente en memoria para mostrar el RTA y un SPL relativo no calibrado; nunca se graba ni se transmite audio.",
+                    title = "4. Respaldo JSON Local (SAF)",
+                    body = "Cuando exportas o importas tu configuración DSP, la aplicación utiliza el selector nativo de Android (Storage Access Framework) para leer o escribir el archivo JSON elegido por ti sin requerir permisos amplios de almacenamiento.",
                     theme = theme
                 )
                 HorizontalDivider(color = theme.surfaceColor)
                 PolicySection(
-                    title = "5. Ecualizador Flotante (Opt-in) y Enlaces YouTube Music",
-                    body = "La burbuja flotante sobre otras aplicaciones (SYSTEM_ALERT_WINDOW) está desactivada por defecto al salir de la app y solo se activa si tú la habilitas en Ajustes. Los accesos de YouTube Music abren búsquedas en la app o web oficial sin extraer audio.",
+                    title = "5. Comprobación Manual de Actualizaciones",
+                    body = "Solo cuando pulsas 'Comprobar actualizaciones' en Ajustes se realiza una consulta HTTPS pública a GitHub Releases para verificar si existe una versión más reciente y abrir la descarga en tu navegador.",
                     theme = theme
                 )
             }

@@ -101,7 +101,7 @@ fun TutorialCenterView(
                             Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, tint = theme.accentColor)
                             Column {
                                 Text("CENTRO DE TUTORIALES", color = theme.textColor, fontSize = 14.sp, fontWeight = FontWeight.Black)
-                                Text("10 guías interactivas paso a paso", color = theme.textSecondaryColor, fontSize = 11.sp)
+                                Text("7 guías interactivas paso a paso", color = theme.textSecondaryColor, fontSize = 11.sp)
                             }
                         }
                         OutlinedButton(
@@ -118,7 +118,7 @@ fun TutorialCenterView(
                     OutlinedTextField(
                         value = query,
                         onValueChange = { query = it },
-                        placeholder = { Text("Buscar tutorial (ecualizador, bajos, RTA, nube...)", fontSize = 12.sp) },
+                        placeholder = { Text("Buscar tutorial (ecualizador, bajos, RTA, respaldo...)", fontSize = 12.sp) },
                         leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Buscar tutorial") },
                         trailingIcon = {
                             if (query.isNotEmpty()) {

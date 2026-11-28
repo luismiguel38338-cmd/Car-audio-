@@ -1,6 +1,5 @@
 package com.example.model
 
-import android.net.Uri
 import androidx.compose.runtime.Immutable
 
 enum class AppSection(
@@ -9,25 +8,46 @@ enum class AppSection(
     val shortTitle: String,
     val subtitle: String
 ) {
-    HOME("home", "Inicio", "Inicio", "Tu música reciente, biblioteca y accesos rápidos"),
-    MY_MUSIC("my_music", "Mi Música", "Música", "Canciones, álbumes, artistas, carpetas y listas"),
-    PLAYER("player", "Reproductor", "Sonando", "Carátula, barra de progreso, cola y temporizador"),
-    ONLINE_MUSIC("online_music", "Música Online", "Online", "Catálogo Jamendo libre de derechos y YouTube Music"),
-    DOWNLOADS("downloads", "Descargas", "Descargas", "Descargas offline con progreso y pausa"),
-    EQUALIZER("equalizer", "Ecualizador", "EQ / DSP", "Ecualizador de 10 y 31 bandas, paramétrico y A/B"),
-    BASS_BOOST("bass_boost", "Bass Boost", "Graves", "Potenciador Normal, Potente y Extremo con anticlipping"),
-    SUBWOOFER("subwoofer", "Subwoofer", "Subwoofer", "Control de sub-graves, filtro subsónico y crossover LPF"),
-    AUDIO_TOOLS("audio_tools", "Efectos de Sonido", "Efectos", "Loudness, balance L/R, estéreo, compresor y excitador"),
-    VISUALIZER("visualizer", "Visualizador", "Visualizador", "Espectro 31B, osciloscopio, medidores y modo ligero"),
-    PRESETS("presets", "Presets", "Presets", "Dembow, Reggaetón, Bachata, Trap, perfiles y A/B"),
-    FAVORITES("favorites", "Favoritos", "Favoritos", "Canciones favoritas y accesos rápidos guardados"),
-    PLAYLISTS("playlists", "Listas", "Listas", "Crea, edita y reproduce tus listas de reproducción"),
-    SETTINGS("settings", "Ajustes", "Ajustes", "Temas, rendimiento, almacenamiento y permisos"),
-    PROFILE("profile", "Perfil", "Perfil", "Estadísticas locales y canciones más escuchadas"),
-    ABOUT("about", "Acerca de", "Acerca", "CAR AUDIO DSP PRO • LM Produce — Producción de Luis Miguel"),
-    YOUTUBE_MUSIC("youtube_music", "YouTube Music", "YT Music", "Búsqueda y accesos directos oficiales"),
-    DRIVING_MODE("driving_mode", "Modo Conducción", "Conducción", "Controles grandes en pantalla sin distracciones");
+    HOME("home", "Inicio", "Inicio", "Estado de audio, sesión musical activa y accesos rápidos"),
+    PLAYER("player", "Reproductor", "Reproductor", "Control de sesiones del sistema y volumen multimedia"),
+    DSP("dsp", "Procesador DSP", "DSP", "Ecualizador 31B/10B, graves, filtros, dinámica y presets"),
+    VISUALIZER("visualizer", "Visualizador", "Visualizador", "Cabina 3D, espectro RTA 31B, osciloscopio y medidores dB"),
+    SETTINGS("settings", "Ajustes", "Ajustes", "Diagnóstico, perfiles, respaldo JSON, actualizaciones y guías")
 }
+
+@Immutable
+data class ExternalSessionState(
+    val audioSessionId: Int = 0,
+    val sourcePackageName: String? = null,
+    val sourceAppLabel: String? = null,
+    val isSystemMusicActive: Boolean = false,
+    val isPlaying: Boolean = false,
+    val trackTitle: String? = null,
+    val artistName: String? = null,
+    val albumName: String? = null,
+    val hasArtwork: Boolean = false,
+    val activeStreamsCount: Int = 0,
+    val isMetadataRestrictedByPolicy: Boolean = true
+) {
+    val sourceDisplayName: String
+        get() = sourceAppLabel?.takeIf { it.isNotBlank() }
+            ?: sourcePackageName?.takeIf { it.isNotBlank() }
+            ?: "Sesión de Audio del Sistema"
+}
+
+@Immutable
+data class AppUpdateCheckState(
+    val isChecking: Boolean = false,
+    val currentVersion: String = "6.5.0",
+    val latestVersion: String? = null,
+    val updateAvailable: Boolean = false,
+    val releaseNotes: String? = null,
+    val releaseUrl: String? = null,
+    val apkDownloadUrl: String? = null,
+    val statusMessage: String = "Comprueba nuevas versiones oficiales en GitHub Releases",
+    val errorMessage: String? = null,
+    val checkedAtMs: Long? = null
+)
 
 enum class BassMode(
     val label: String,
@@ -67,128 +87,6 @@ enum class BassMode(
     )
 }
 
-@Immutable
-data class OnlineTrackItem(
-    val id: String,
-    val title: String,
-    val artist: String,
-    val album: String,
-    val durationSeconds: Int,
-    val artworkUrl: String?,
-    val streamUrl: String,
-    val downloadUrl: String?,
-    val downloadAllowed: Boolean,
-    val licenseUrl: String?,
-    val sourceName: String = "Jamendo"
-) {
-    fun toAudioTrackItem(localUri: Uri? = null): AudioTrackItem = AudioTrackItem(
-        id = "online_$id",
-        title = title,
-        artist = artist,
-        album = album.ifBlank { sourceName },
-        durationSeconds = durationSeconds,
-        category = TrackCategory.USER_CUSTOM,
-        frequencyDescription = if (localUri != null) "Descarga Offline • $sourceName" else "Streaming Online • $sourceName",
-        customUri = localUri ?: Uri.parse(streamUrl),
-        albumArtUri = artworkUrl?.takeIf { it.isNotBlank() }?.let { Uri.parse(it) },
-        audioFormatLabel = if (localUri != null) "MP3 Offline" else "MP3 Stream",
-        folderName = sourceName
-    )
-}
-
-@Immutable
-data class OnlineArtistItem(
-    val id: String,
-    val name: String,
-    val imageUrl: String?,
-    val shareUrl: String?
-)
-
-@Immutable
-data class OnlineAlbumItem(
-    val id: String,
-    val title: String,
-    val artist: String,
-    val imageUrl: String?,
-    val releaseDate: String?
-)
-
-@Immutable
-data class OnlineSearchState(
-    val query: String = "",
-    val isLoading: Boolean = false,
-    val isConfigured: Boolean = false,
-    val errorMessage: String? = null,
-    val tracks: List<OnlineTrackItem> = emptyList(),
-    val artists: List<OnlineArtistItem> = emptyList(),
-    val albums: List<OnlineAlbumItem> = emptyList(),
-    val providerStatusMessage: String = ""
-)
-
-enum class DownloadStatus(val label: String) {
-    QUEUED("En cola"),
-    DOWNLOADING("Descargando"),
-    PAUSED("Pausada"),
-    COMPLETED("Completada"),
-    FAILED("Error"),
-    CANCELLED("Cancelada")
-}
-
-@Immutable
-data class DownloadItem(
-    val id: String,
-    val trackId: String,
-    val title: String,
-    val artist: String,
-    val album: String,
-    val artworkUrl: String?,
-    val remoteUrl: String,
-    val localPath: String,
-    val licenseUrl: String?,
-    val durationSeconds: Int,
-    val bytesDownloaded: Long = 0L,
-    val totalBytes: Long = 0L,
-    val status: DownloadStatus = DownloadStatus.QUEUED,
-    val errorMessage: String? = null,
-    val updatedAtMs: Long = System.currentTimeMillis()
-) {
-    val progressFraction: Float
-        get() = if (totalBytes > 0L) (bytesDownloaded.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
-        else if (status == DownloadStatus.COMPLETED) 1f else 0f
-}
-
-@Immutable
-data class LocalProfileStats(
-    val displayName: String = "Cabina de Luis Miguel",
-    val totalPlays: Int = 0,
-    val totalListeningSeconds: Long = 0L,
-    val customPresetsCount: Int = 0,
-    val playlistsCount: Int = 0,
-    val favoritesCount: Int = 0,
-    val downloadsCount: Int = 0
-)
-
-enum class AdSlotType(val label: String) {
-    BANNER("Banner inferior discreto"),
-    INTERSTITIAL("Intersticial entre pantallas"),
-    REWARDED("Recompensado opcional")
-}
-
-@Immutable
-data class AdSlotConfig(
-    val slotType: AdSlotType,
-    val isSdkEnabled: Boolean = false,
-    val isConfigured: Boolean = false,
-    val policySummary: String = "Desactivado por política del Programa para Creadores de Google Play."
-)
-
-enum class LibrarySortOrder(val label: String) {
-    RECENT("Recientes"),
-    TITLE("Título A–Z"),
-    ARTIST("Artista"),
-    DURATION("Duración")
-}
-
 enum class AbSlot(val label: String, val badge: String) {
     A("Configuración A", "A"),
     B("Configuración B", "B")
@@ -203,108 +101,6 @@ data class DspAbSnapshot(
     val bands31: List<Float>,
     val savedAtMs: Long = System.currentTimeMillis()
 )
-
-@Immutable
-data class YouTubeMusicItem(
-    val id: String,
-    val title: String,
-    val artist: String,
-    val category: String = "Búsqueda directa",
-    val customUrl: String? = null,
-    val isFavorite: Boolean = false,
-    val addedAtMs: Long = System.currentTimeMillis()
-) {
-    val resolvedUrl: String
-        get() {
-            val raw = customUrl?.trim()
-            if (!raw.isNullOrBlank()) return raw
-            val query = listOf(title, artist).filter { it.isNotBlank() }.joinToString(" ").trim()
-            return "https://music.youtube.com/search?q=${Uri.encode(query)}"
-        }
-}
-
-object YouTubeMusicCatalog {
-    val quickLaunchSearches: List<YouTubeMusicItem> = listOf(
-        YouTubeMusicItem(
-            id = "yt_search_acoustic_ref",
-            title = "Acoustic Studio Hi-Fi",
-            artist = "Calibración Vocal",
-            category = "Referencia"
-        ),
-        YouTubeMusicItem(
-            id = "yt_search_bass_test",
-            title = "Deep Sub Bass Test 35Hz",
-            artist = "Prueba de Graves",
-            category = "Graves"
-        ),
-        YouTubeMusicItem(
-            id = "yt_search_electronic_club",
-            title = "Night Drive Electronic Mix",
-            artist = "Sesión Nocturna",
-            category = "Electrónica"
-        ),
-        YouTubeMusicItem(
-            id = "yt_search_rock_classics",
-            title = "Rock Clásico Alta Dinámica",
-            artist = "Guitarras y Batería",
-            category = "Rock"
-        )
-    )
-}
-
-@Immutable
-data class AudioTrackItem(
-    val id: String,
-    val title: String,
-    val artist: String = "Desconocido",
-    val album: String = "Archivo Local",
-    val durationSeconds: Int = 0,
-    val category: TrackCategory = TrackCategory.USER_CUSTOM,
-    val frequencyDescription: String = "Audio Local",
-    val customUri: Uri? = null,
-    val albumArtUri: Uri? = null,
-    val isFavorite: Boolean = false,
-    val audioFormatLabel: String = "Audio HD",
-    val bitrateKbps: Int = 0,
-    val folderName: String = "Música",
-    val dateAddedSec: Long = 0L
-) {
-    val stableKey: String
-        get() = customUri?.toString() ?: id
-}
-
-@Immutable
-data class ArtistSummary(
-    val name: String,
-    val trackCount: Int,
-    val albumCount: Int,
-    val sampleArtUri: Uri? = null
-)
-
-@Immutable
-data class AlbumSummary(
-    val title: String,
-    val artist: String,
-    val trackCount: Int,
-    val sampleArtUri: Uri? = null
-)
-
-@Immutable
-data class FolderSummary(
-    val name: String,
-    val trackCount: Int,
-    val sampleArtUri: Uri? = null
-)
-
-enum class TrackCategory {
-    USER_CUSTOM
-}
-
-enum class RepeatMode(val label: String) {
-    OFF("Sin repetir"),
-    ALL("Repetir todo"),
-    ONE("Repetir una")
-}
 
 enum class OutputKind(val displayLabel: String) {
     SPEAKER("Altavoz"),
@@ -321,30 +117,25 @@ data class OutputDeviceStatus(
 )
 
 enum class AudioSessionTarget(val label: String, val detail: String) {
-    INTERNAL_PLAYER(
-        "AudioFX Directo (Media3 / ExoPlayer)",
-        "Procesamiento DSP nativo sincronizado con la sesión del reproductor"
-    ),
     EXTERNAL_APP(
         "Sesión Externa Detectada",
-        "AudioFX enlazado a la sesión compartida por otra aplicación de audio"
+        "AudioFX enlazado directamente al ID de sesión de la app de música"
     ),
     GLOBAL_MIX_BEST_EFFORT(
-        "Sesión Global (Sistema)",
-        "Modo compatibilidad: algunas apps restringen efectos externos según el fabricante"
+        "Sesión Global del Sistema",
+        "Modo compatibilidad: algunas apps o fabricantes restringen efectos en mezcla global"
     )
 }
 
 enum class DspEngineStatus(val label: String, val badgeText: String) {
-    ACTIVE_INTERNAL("DSP Directo Activo", "DIRECTO"),
-    ACTIVE_EXTERNAL("DSP en Sesión Externa", "EXTERNO"),
-    LIMITED_FALLBACK("DSP Compatibilidad / Limitado", "COMPATIBLE"),
+    ACTIVE_EXTERNAL("DSP en Sesión Activa", "ACTIVO"),
+    LIMITED_FALLBACK("DSP Compatibilidad / Global", "COMPATIBLE"),
     BYPASSED("DSP en Bypass / Apagado", "BYPASS")
 }
 
 @Immutable
 data class DspCapabilityReport(
-    val audioSessionId: Int = -1,
+    val audioSessionId: Int = 0,
     val dynamicsProcessingSupported: Boolean = false,
     val dynamicsProcessingActive: Boolean = false,
     val equalizerBandCount: Int = 0,
@@ -369,10 +160,7 @@ enum class FaultActionType {
     ENABLE_LIMITER,
     REQUEST_AUDIO_PERMISSION,
     REQUEST_NOTIFICATION_PERMISSION,
-    RELOAD_LIBRARY,
-    OPEN_DIAGNOSTICS,
-    RETRY_PLAYBACK,
-    NEXT_TRACK
+    OPEN_DIAGNOSTICS
 }
 
 @Immutable
@@ -388,20 +176,19 @@ data class SystemFaultAlert(
 
 @Immutable
 data class DspSettings(
-    // Master DSP State
     val dspMasterEnabled: Boolean = true,
-    val inputGainDb: Float = 0.0f, // -12 to +12 dB
-    val outputGainDb: Float = 0.0f, // -12 to +12 dB
-    val preampDb: Float = 0.0f, // -12 to +18 dB
-    val bassGainDb: Float = 1.5f, // -18 to +18 dB
-    val midGainDb: Float = 0.0f, // -18 to +18 dB
-    val trebleGainDb: Float = 1.0f, // -18 to +18 dB
+    val inputGainDb: Float = 0.0f,
+    val outputGainDb: Float = 0.0f,
+    val preampDb: Float = 0.0f,
+    val bassGainDb: Float = 1.5f,
+    val midGainDb: Float = 0.0f,
+    val trebleGainDb: Float = 1.0f,
     val headroomDb: Float = 6.0f,
     val sampleRate: Int = 48000,
 
-    // Frequency Filters
+    // Frequency Filters & Crossover
     val hpfFrequencyHz: Float = 24f,
-    val hpfSlopeDb: Int = 24, // 6, 12, 18, 24, 36, 48 dB/oct
+    val hpfSlopeDb: Int = 24,
     val hpfEnabled: Boolean = true,
     val hpfQ: Float = 0.707f,
 
@@ -416,22 +203,22 @@ data class DspSettings(
 
     // Bass Boost & Sub-Bass
     val bassBoostEnabled: Boolean = true,
-    val bassBoostDb: Float = 3.0f, // 0 to 24 dB
-    val bassBoostFreqHz: Float = 48f, // 30Hz - 80Hz
+    val bassBoostDb: Float = 3.0f,
+    val bassBoostFreqHz: Float = 48f,
 
     val subBassEnabled: Boolean = false,
     val subBassBoostDb: Float = 3.0f,
     val subBassFreqHz: Float = 35f,
-    val bassPunchLevel: Float = 0.0f, // 0 to 10 dB transient punch
+    val bassPunchLevel: Float = 0.0f,
 
     val loudnessEnabled: Boolean = false,
     val loudnessGainDb: Float = 3.5f,
 
-    // Stereo Field & Virtualizer
-    val stereoWidthPercent: Float = 100f, // 100 to 250%
-    val balancePan: Float = 0.0f, // -1.0 (Left) to +1.0 (Right)
+    // Stereo Field & Balance
+    val stereoWidthPercent: Float = 100f,
+    val balancePan: Float = 0.0f,
 
-    // Dynamics (Multiband Compressor & Brickwall Limiter)
+    // Dynamics
     val compressorEnabled: Boolean = false,
     val compressorThresholdDb: Float = -12f,
     val compressorRatio: Float = 4.0f,
@@ -451,11 +238,10 @@ data class DspSettings(
     val clarityEnabled: Boolean = false,
     val clarityLevel: Float = 2.5f,
 
-    // Studio Enhancers
     val hiResQualityEnabled: Boolean = false,
-    val tubeWarmthLevel: Float = 0.0f, // 0 to 10
+    val tubeWarmthLevel: Float = 0.0f,
 
-    val masterGainDb: Float = 0f, // -18 to +18 dB
+    val masterGainDb: Float = 0f,
     val activePresetName: String = "Estudio Equilibrado"
 )
 
@@ -463,7 +249,7 @@ data class DspSettings(
 data class RtaBand(
     val label: String,
     val freqHz: Int,
-    val levelDb: Float, // -60 to 0 dB
+    val levelDb: Float,
     val peakDb: Float
 )
 
@@ -488,21 +274,6 @@ enum class SplSpeed(val label: String) {
     FAST("Rápido (125 ms)"),
     SLOW("Lento (1000 ms)")
 }
-
-@Immutable
-data class SplCalibrationSettings(
-    val micOffsetDb: Float = 0.0f,
-    val weighting: SplWeighting = SplWeighting.C_WEIGHTING,
-    val speed: SplSpeed = SplSpeed.FAST,
-    val isCalibratedMic: Boolean = false
-)
-
-@Immutable
-data class MusicPlaylist(
-    val id: String,
-    val name: String,
-    val trackIds: List<String> = emptyList()
-)
 
 @Immutable
 data class DevicePowerTelemetry(
@@ -542,123 +313,87 @@ object TutorialCatalog {
     val topics: List<TutorialTopic> = listOf(
         TutorialTopic(
             id = 1,
-            title = "1. Acceso directo y cabina 3D",
+            title = "1. Inicio y detección de sesión de audio",
             category = "Inicio rápido",
-            summary = "Ingresa directo al panel automotriz sin cuentas obligatorias ni sonidos automáticos al arrancar.",
+            summary = "Supervisa el estado del DSP, salida conectada y sesiones activas del teléfono desde un solo panel.",
             steps = listOf(
-                "Abre Car Audio DSP Pro directamente en la cabina automotriz 3D.",
-                "Concede el permiso de Audio Local en Mi música para listar tus canciones, álbumes y artistas.",
-                "Verifica el encendido maestro DSP en la barra superior y observa los subwoofers vibrar al ritmo."
+                "Abre tu app de música favorita (Bluetooth, AUX, USB o altavoz) e inicia reproducción.",
+                "En Car Audio DSP Pro, el tablero Inicio muestra el estado real del motor AudioFX y la salida conectada.",
+                "Usa los accesos rápidos para cambiar BassMode o presets en segundos."
             ),
-            proTip = "El limitador de seguridad (-0.5 dB) protege las bocinas y auriculares contra picos digitales."
+            proTip = "El limitador de seguridad (-0.5 dB) protege tus bocinas y auriculares contra saturación digital."
         ),
         TutorialTopic(
             id = 2,
-            title = "2. Cómo cargar música del teléfono",
-            category = "Mi música",
-            summary = "Escanea carpetas locales con MediaStore o importa archivos MP3, FLAC, WAV y AAC.",
+            title = "2. Reproductor y controles multimedia del sistema",
+            category = "Reproductor",
+            summary = "Envía comandos estándar de reproducción al reproductor activo del teléfono sin librerías duplicadas.",
             steps = listOf(
-                "Entra a la sección Mi música desde la barra inferior o el menú.",
-                "Pulsa 'Escanear Teléfono' para detectar automáticamente la biblioteca del dispositivo.",
-                "Usa 'Importar Archivos' para elegir canciones específicas sin copiar archivos duplicados."
+                "Ve a la pestaña Reproductor para controlar Reproducir/Pausar, Anterior y Siguiente.",
+                "Ajusta el volumen multimedia del sistema (STREAM_MUSIC) directamente desde el control deslizante.",
+                "Si no hay música sonando, pulsa 'Abrir app de música del teléfono' para lanzar tu reproductor instalado."
             ),
-            proTip = "Todas las canciones mostradas son archivos reales del teléfono reproducidos con Media3/ExoPlayer."
+            proTip = "Por políticas de privacidad y sistema Android, el título/carátula externa solo se muestra si la sesión la expone sin permisos invasivos."
         ),
         TutorialTopic(
             id = 3,
-            title = "3. Consola Reproductor y Cola",
-            category = "Reproductor",
-            summary = "Controla reproducción continua en segundo plano, orden de cola y Bluetooth vehicular.",
+            title = "3. Ecualizador 31B, 10B y Paramétrico",
+            category = "Procesador DSP",
+            summary = "Calibra curvas quirúrgicas de 1/3 de octava, 10 bandas rápidas o filtros paramétricos.",
             steps = listOf(
-                "Abre Reproductor para ver el subwoofer 3D animado y la carátula en tiempo real.",
-                "Usa Siguiente, Anterior, Barra de tiempo, Aleatorio, Repetir y Volumen.",
-                "Organiza la cola de reproducción reordenando canciones o guardando pistas en Favoritos."
+                "Entra en Procesador DSP > sub-pestaña Ecualizador.",
+                "Elige 31 Bandas ISO (DynamicsProcessing API 28+), 10 Bandas ISO o Paramétrico 5B.",
+                "Pulsa 'Plano 0 dB' cuando necesites regresar a respuesta neutra."
             ),
-            proTip = "La reproducción sigue activa con la pantalla apagada y muestra controles en la notificación."
+            proTip = "Cuando DynamicsProcessing 31B está activo, las etapas heredadas se apagan para evitar doble procesamiento."
         ),
         TutorialTopic(
             id = 4,
-            title = "4. Ecualizador de 31 y 10 bandas",
-            category = "Ecualizador",
-            summary = "Ajusta curvas quirúrgicas de 1/3 de octava, 10 bandas rápidas o 5 bandas paramétricas.",
+            title = "4. Graves, Sub-Bass, Crossover y Filtros",
+            category = "Graves y Dinámica",
+            summary = "Controla pegada de graves, sub-frecuencias, filtros HPF/LPF, balance L/R y compresor multibanda.",
             steps = listOf(
-                "Ve a Ecualizador y activa el interruptor del módulo.",
-                "Elige 31 Bandas ISO (DynamicsProcessing API 28+) o 10 Bandas ISO para ajustes rápidos.",
-                "Usa el botón 'Plano 0 dB' en cualquier momento para restaurar la curva lineal."
+                "En Procesador DSP > Graves y Sub selecciona Normal, Potente o Extremo según tu sistema.",
+                "Ajusta frecuencia de Bass Boost (30-80 Hz), Sub-Bass y Filtro Subsónico de protección.",
+                "En Dinámica y Filtros configura HPF/LPF, Balance, Anchura Estéreo 3D y Limitador."
             ),
-            proTip = "El motor evita el doble procesamiento apagando las etapas heredadas cuando DynamicsProcessing está activo."
+            proTip = "El modo Potente y Extremo activan el limitador anti-clipping de forma automática."
         ),
         TutorialTopic(
             id = 5,
-            title = "5. Comparación rápida A / B",
-            category = "Comparador A/B",
-            summary = "Guarda dos configuraciones de audio diferentes (A y B) y altérnalas en vivo con un toque.",
+            title = "5. Comparación rápida A / B y Presets",
+            category = "Presets y Perfiles",
+            summary = "Alterna en vivo entre dos calibraciones (A y B) y guarda perfiles propios en el teléfono.",
             steps = listOf(
-                "Ajusta tu primera curva y pulsa 'Guardar A' en el Ecualizador o en Presets.",
-                "Modifica graves, ecualización o filtros para probar otra idea y pulsa 'Guardar B'.",
-                "Toca el botón A ↔ B para comparar ambas configuraciones en tiempo real mientras suena la música."
+                "Guarda tu primer ajuste pulsando 'Fijar A' en el comparador A/B.",
+                "Prueba otro preset o ajusta bandas y pulsa 'Fijar B', luego alterna con 'A ↔ B'.",
+                "Guarda perfiles completos locales en Procesador DSP > Presets y Perfiles."
             ),
-            proTip = "Igualar la ganancia entre A y B ayuda a juzgar la claridad real sin engañarte por el volumen."
+            proTip = "Puedes exportar e importar todos tus perfiles en un archivo JSON desde Ajustes."
         ),
         TutorialTopic(
             id = 6,
-            title = "6. Graves, Sub-Bass y Filtros HPF/LPF",
-            category = "Herramientas de audio",
-            summary = "Obtén bajos potentes y controlados en cabina automotriz sin distorsionar medios ni voces.",
+            title = "6. Visualizador 3D, RTA 31B y Medidores dB",
+            category = "Visualizador",
+            summary = "Observa cabina 3D reactiva, analizador de espectro, osciloscopio y telemetría de batería.",
             steps = listOf(
-                "En Herramientas de audio ajusta Bass Boost entre +2 dB y +6 dB alrededor de 45-55 Hz.",
-                "Activa el Filtro Subsónico o Pasa-Altos (24-30 Hz) para proteger subwoofers de excursión innecesaria.",
-                "Atenúa suavemente 250 Hz (-1 a -2 dB) si sientes los bajos retumbantes."
+                "Abre Visualizador para alternar entre Cabina 3D y Subwoofers 3D.",
+                "Concede permiso RECORD_AUDIO si deseas activar el Micrófono RTA dentro del vehículo.",
+                "Revisa el contador de Clipping y activa Modo Ligero para ahorrar batería."
             ),
-            proTip = "Observa el contador de Clipping en RTA y Medidores para asegurarte de no saturar la salida."
+            proTip = "El medidor SPL indica dB relativos no calibrados debido al AGC interno de los micrófonos MEMS móviles."
         ),
         TutorialTopic(
             id = 7,
-            title = "7. Integración con YouTube Music",
-            category = "YouTube Music",
-            summary = "Busca canciones o artistas y ábrelos directamente en la app oficial de YouTube Music.",
+            title = "7. Perfiles por salida y respaldo JSON",
+            category = "Ajustes",
+            summary = "Aplica perfiles distintos automáticamente para Bluetooth, Cable/AUX, USB o Altavoz y respalda tus ajustes.",
             steps = listOf(
-                "Abre la sección YouTube Music desde el menú o el acceso rápido en Inicio.",
-                "Escribe el nombre de una canción, artista o género y pulsa 'Abrir en YouTube Music'.",
-                "Guarda tus enlaces y búsquedas frecuentes como accesos rápidos o márcalos en Favoritos."
+                "Conecta Bluetooth o auriculares y guarda tu perfil en Ajustes > Perfil automático por salida.",
+                "Exporta un respaldo JSON completo en tus archivos o impórtalo tras cambiar de teléfono.",
+                "Comprueba nuevas versiones directamente desde GitHub Releases en la sección Acerca de."
             ),
-            proTip = "Por respeto a las políticas y derechos de autor, los enlaces lanzan el reproductor oficial de YouTube Music sin descargar audio."
-        ),
-        TutorialTopic(
-            id = 8,
-            title = "8. Analizador RTA 31B y Medidor dB",
-            category = "Medidores",
-            summary = "Mide el espectro de 20 Hz a 20 kHz, forma de onda, niveles VU/RMS y batería.",
-            steps = listOf(
-                "Entra a Herramientas de audio > pestaña RTA y Medidores dB.",
-                "Reproduce una canción para ver las 31 barras de frecuencia, picos máximos y osciloscopio.",
-                "Activa opcionalmente el Micrófono RTA para medir la acústica real dentro del vehículo."
-            ),
-            proTip = "Si los picos tocan 0 dBFS, activa el Limitador o baja unos dB en Preamplificador."
-        ),
-        TutorialTopic(
-            id = 9,
-            title = "9. Presets y perfiles guardados",
-            category = "Presets",
-            summary = "Aplica curvas calibradas por género o guarda tus propias configuraciones en el teléfono.",
-            steps = listOf(
-                "Visita la sección Presets para probar curvas listas (Estudio, Sub-Bass Competición, Vocal, Club, Rock).",
-                "Pulsa 'Guardar Configuración Actual' para almacenar tu mezcla de EQ, bajos, balance y filtros.",
-                "Carga o elimina tus perfiles locales cuando cambies de bocinas o auriculares."
-            ),
-            proTip = "Todos los presets y ajustes de estudio están desbloqueados sin suscripciones ni registros."
-        ),
-        TutorialTopic(
-            id = 10,
-            title = "10. Optimización para gama baja/media",
-            category = "Configuración",
-            summary = "Ajusta la cabina 3D automotriz para lograr máxima fluidez en cualquier teléfono Android.",
-            steps = listOf(
-                "Ve a Configuración y explora los 6 estilos visuales automotrices.",
-                "Activa 'Efectos Visuales Ligeros' para reducir pasadas de iluminación 3D y ahorrar batería.",
-                "Usa 'Mantener Pantalla Encendida' si colocas el teléfono en el tablero del vehículo."
-            ),
-            proTip = "El procesamiento de audio DSP mantiene la misma calidad sonora incluso con visuales ligeros activos."
+            proTip = "También puedes añadir los 2 widgets de Música y DSP a la pantalla de inicio de Android."
         )
     )
 }

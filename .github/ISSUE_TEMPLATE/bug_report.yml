@@ -14,7 +14,7 @@ body:
     id: device
     attributes:
       label: Modelo de teléfono y versión de Android
-      placeholder: "Ej: TECNO BG6 • Android 14"
+      placeholder: "Ej: Moto G / Pixel / Android 14"
     validations:
       required: true
   - type: input

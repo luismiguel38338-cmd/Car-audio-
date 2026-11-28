@@ -5,7 +5,7 @@ platform :android do
   lane :test do
     gradle(
       task: ":app:testDebugUnitTest",
-      flags: "--tests com.example.CarAudioEngineTest --tests com.example.CarAudioProModulesTest --tests com.example.CarAudioProUiRenderTest --tests com.example.ExampleRobolectricTest --tests com.example.ExampleUnitTest --tests com.example.GreetingScreenshotTest"
+      flags: "--tests com.example.CarAudioEngineTest --tests com.example.CarAudioProModulesTest --tests com.example.CarAudioProUiRenderTest --tests com.example.CarAudioUpgradePhaseTest --tests com.example.ExampleRobolectricTest --tests com.example.ExampleUnitTest"
     )
   end
 

@@ -191,7 +191,7 @@ fun AudioMetersView(
                                 maxLines = 1
                             )
                             Text(
-                                text = if (isMicRtaActive) "Fuente: Micrófono Acústico (Sala)" else "Fuente: Reproducción Media3 / PCM",
+                                text = if (isMicRtaActive) "Fuente: Micrófono Acústico (Sala)" else "Fuente: Sesión AudioFX / PCM",
                                 color = theme.accentColor,
                                 fontSize = 10.sp,
                                 maxLines = 1

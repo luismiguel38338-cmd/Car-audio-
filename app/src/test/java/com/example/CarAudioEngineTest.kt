@@ -6,20 +6,15 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.audio.CarAudioEngine
 import com.example.model.AbSlot
 import com.example.model.AppSection
-import com.example.model.AudioTrackItem
 import com.example.model.CarAudioThemeType
 import com.example.model.DspSettings
 import com.example.model.EqualizerSettings
 import com.example.model.FaultSeverity
-import com.example.model.LibrarySortOrder
 import com.example.model.ParametricBand
 import com.example.model.ParametricFilterType
-import com.example.model.RepeatMode
-import com.example.model.TrackCategory
 import com.example.model.TutorialCatalog
 import com.example.ui.components.StudioLedColors
 import com.example.viewmodel.CarAudioViewModel
-import com.example.viewmodel.LibraryFilter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -187,28 +182,29 @@ class CarAudioEngineTest {
     }
 
     @Test
-    fun `studio signal bar labels and commercial tutorial catalog are complete`() {
+    fun `studio signal bar labels and 7 guide tutorials are complete`() {
         assertEquals(listOf("SUB", "GRAVE", "MEDIO", "PRES", "AGUD"), StudioLedColors.bandLabels)
-        assertEquals(10, TutorialCatalog.topics.size)
+        assertEquals(7, TutorialCatalog.topics.size)
         assertTrue(TutorialCatalog.topics.all { it.steps.isNotEmpty() && it.proTip.isNotBlank() })
     }
 
     @Test
-    fun `all dsp features and automotive themes are unlocked and launch opens directly`() {
+    fun `welcome video splash starts open can dismiss or replay and theme is unified purple`() {
         val vm = CarAudioViewModel(app)
-        assertTrue(vm.isVipUnlocked.value)
+        assertTrue(vm.showSplashScreen.value)
+        assertEquals(CarAudioThemeType.NEON_DSP_PRO, vm.currentTheme.value)
+
+        vm.dismissSplashScreen()
         assertFalse(vm.showSplashScreen.value)
+
+        vm.openSplashScreen()
+        assertTrue(vm.showSplashScreen.value)
 
         vm.setHiResQuality(true)
         assertTrue(vm.dspSettings.value.hiResQualityEnabled)
 
-        vm.setTheme(CarAudioThemeType.OBSIDIAN_STUDIO_VIP)
-        assertEquals(CarAudioThemeType.OBSIDIAN_STUDIO_VIP, vm.currentTheme.value)
-
         val vm2 = CarAudioViewModel(app)
-        assertTrue(vm2.isVipUnlocked.value)
-        assertFalse(vm2.showSplashScreen.value)
-        assertEquals(CarAudioThemeType.OBSIDIAN_STUDIO_VIP, vm2.currentTheme.value)
+        assertEquals(CarAudioThemeType.NEON_DSP_PRO, vm2.currentTheme.value)
         assertTrue(vm2.dspSettings.value.hiResQualityEnabled)
     }
 
@@ -246,91 +242,19 @@ class CarAudioEngineTest {
     }
 
     @Test
-    fun `youtube music shortcuts favorites and search history persist and build official urls`() {
+    fun `custom local sound profiles save apply and persist cleanly`() {
         val vm = CarAudioViewModel(app)
-        vm.recordYtSearch("Bass Test 35Hz")
-        vm.saveYtShortcut(
-            title = "Subwoofer Demo 40Hz",
-            artist = "Car Audio",
-            customUrl = null,
-            favorite = true
-        )
-
-        val searchUri = vm.buildYouTubeMusicSearchUri("Bass Test 35Hz").toString()
-        assertTrue(searchUri.startsWith("https://music.youtube.com/search?q="))
-        assertTrue(vm.ytSearchHistory.value.contains("Bass Test 35Hz"))
-        assertEquals(1, vm.ytSavedItems.value.size)
-        assertTrue(vm.ytSavedItems.value.first().isFavorite)
-
-        val savedId = vm.ytSavedItems.value.first().id
-        val vm2 = CarAudioViewModel(app)
-        assertTrue(vm2.ytSearchHistory.value.contains("Bass Test 35Hz"))
-        assertEquals(1, vm2.ytSavedItems.value.size)
-        assertTrue(vm2.ytSavedItems.value.first().isFavorite)
-
-        vm2.toggleYtFavorite(savedId)
-        assertFalse(vm2.ytSavedItems.value.first().isFavorite)
-        vm2.removeYtItem(savedId)
-        assertTrue(vm2.ytSavedItems.value.isEmpty())
-    }
-
-    @Test
-    fun `queue operations artists and albums work coherently`() {
-        val vm = CarAudioViewModel(app)
-        val t1 = AudioTrackItem("t1", "Pista Uno", artist = "Artista A", album = "Álbum X", durationSeconds = 180)
-        val t2 = AudioTrackItem("t2", "Pista Dos", artist = "Artista B", album = "Álbum Y", durationSeconds = 200)
-        val t3 = AudioTrackItem("t3", "Pista Tres", artist = "Artista A", album = "Álbum X", durationSeconds = 210)
-
-        vm.addToQueue(t1, silent = true)
-        vm.addToQueue(t2, silent = true)
-        vm.playNextInQueue(t3)
-
-        assertEquals(3, vm.queueTracks.value.size)
-        assertEquals("t3", vm.queueTracks.value[0].id)
-        assertEquals("t1", vm.queueTracks.value[1].id)
-        assertEquals("t2", vm.queueTracks.value[2].id)
-
-        vm.moveQueueItemDown(0)
-        assertEquals("t1", vm.queueTracks.value[0].id)
-        assertEquals("t3", vm.queueTracks.value[1].id)
-
-        vm.moveQueueItemUp(2)
-        assertEquals("t2", vm.queueTracks.value[1].id)
-
-        vm.removeFromQueue(1)
-        assertEquals(2, vm.queueTracks.value.size)
-
-        vm.clearQueue()
-        assertTrue(vm.queueTracks.value.isEmpty())
-    }
-
-    @Test
-    fun `playlists and custom sound profiles persist independently`() {
-        val vm = CarAudioViewModel(app)
-        vm.createPlaylist("Estudio Nocturno")
-        assertEquals(1, vm.playlists.value.size)
-        val plId = vm.playlists.value.first().id
-
-        vm.addTrackToPlaylist(plId, "user_track_1")
-        vm.selectPlaylistFilter(plId)
-        assertEquals(plId, vm.selectedPlaylistId.value)
-
         vm.setBalancePan(0.25f)
         vm.updateEqualizerBand10(0, 4.5f)
-        vm.saveCustomSoundProfile("Referencia Plano", "Setup auriculares")
+        vm.saveCustomSoundProfile("Referencia Plano", "Setup cabina")
         assertEquals(1, vm.customSoundProfiles.value.size)
 
         val vm2 = CarAudioViewModel(app)
-        assertEquals(1, vm2.playlists.value.size)
-        assertEquals("Estudio Nocturno", vm2.playlists.value.first().name)
-        assertTrue("user_track_1" in vm2.playlists.value.first().trackIds)
         assertEquals(1, vm2.customSoundProfiles.value.size)
         assertEquals("Referencia Plano", vm2.customSoundProfiles.value.first().name)
 
         vm2.deleteCustomSoundProfile(vm2.customSoundProfiles.value.first().id)
-        vm2.deletePlaylist(plId)
         assertTrue(vm2.customSoundProfiles.value.isEmpty())
-        assertTrue(vm2.playlists.value.isEmpty())
     }
 
     @Test
@@ -338,7 +262,7 @@ class CarAudioEngineTest {
         val vm = CarAudioViewModel(app)
         vm.reportSystemFault(
             title = "Error de Lectura",
-            message = "No se pudo abrir la pista.",
+            message = "No se pudo enlazar el módulo.",
             severity = FaultSeverity.ERROR,
             sendSystemNotification = false
         )
@@ -355,22 +279,15 @@ class CarAudioEngineTest {
     }
 
     @Test
-    fun `viewmodel persists eq 10 and 31 bands shuffle repeat and settings across 18 sections`() {
-        assertEquals(18, AppSection.entries.size)
+    fun `viewmodel persists eq 10 and 31 bands and navigates across 5 main sections`() {
+        assertEquals(5, AppSection.entries.size)
 
         val vm1 = CarAudioViewModel(app)
         assertEquals(CarAudioThemeType.NEON_DSP_PRO, vm1.currentTheme.value)
         assertEquals(AppSection.HOME, vm1.selectedSection.value)
 
-        vm1.selectSection(AppSection.AUDIO_TOOLS)
-        assertEquals(AppSection.AUDIO_TOOLS, vm1.selectedSection.value)
-
-        vm1.toggleShuffle()
-        assertTrue(vm1.shuffleEnabled.value)
-
-        assertEquals(RepeatMode.ALL, vm1.repeatMode.value)
-        vm1.cycleRepeatMode()
-        assertEquals(RepeatMode.ONE, vm1.repeatMode.value)
+        vm1.selectSection(AppSection.DSP)
+        assertEquals(AppSection.DSP, vm1.selectedSection.value)
 
         vm1.setLiteVisualsEnabled(true)
         assertTrue(vm1.liteVisualsEnabled.value)
@@ -383,117 +300,60 @@ class CarAudioEngineTest {
         assertEquals(4.0f, vm1.equalizerSettings.value.bands31[17], 0.01f)
         assertEquals(4.0f, vm1.equalizerSettings.value.bands10[5], 0.01f)
 
-        val testTrack = AudioTrackItem(
-            id = "user_fav_test",
-            title = "Lossless Test",
-            artist = "Estudio",
-            durationSeconds = 120,
-            category = TrackCategory.USER_CUSTOM
-        )
-        vm1.toggleFavorite(testTrack)
-        vm1.setLibraryFilter(LibraryFilter.FAVORITES)
-        vm1.setSearchQuery("Lossless")
-        assertEquals("Lossless", vm1.searchQuery.value)
-        assertEquals(LibraryFilter.FAVORITES, vm1.libraryFilter.value)
-
         val vm2 = CarAudioViewModel(app)
-        assertTrue(vm2.shuffleEnabled.value)
-        assertEquals(RepeatMode.ONE, vm2.repeatMode.value)
         assertTrue(vm2.liteVisualsEnabled.value)
         assertEquals(6.5f, vm2.equalizerSettings.value.bands10[0], 0.01f)
         assertEquals(4.0f, vm2.equalizerSettings.value.bands31[17], 0.01f)
-        vm2.toggleShuffle()
-        assertFalse(vm2.shuffleEnabled.value)
     }
 
     @Test
-    fun `audio engine attaches session and syncs playback safely without record audio permission`() {
+    fun `audio engine attaches global session refreshes system playback without fabricating metadata`() {
         val engine = CarAudioEngine(app)
-        engine.attachToPlayerSession(123)
-        assertEquals(123, engine.activeAudioSessionId)
+        engine.attachToGlobalSystemSession(DspSettings(), EqualizerSettings())
+        assertEquals(0, engine.activeAudioSessionId)
 
         engine.setVisualizerActive(true)
-        engine.syncPlaybackStateFromMedia3(
-            track = AudioTrackItem("t_vis", "Test Bass", "Artist", durationSeconds = 120),
-            playing = true,
-            positionSeconds = 12
-        )
-        assertTrue(engine.isPlaying)
-        assertEquals(12, engine.playbackPositionSeconds)
+        engine.refreshActivePlaybackSession()
+        val ext = engine.externalSessionState
+        assertNull(ext.trackTitle)
+        assertNull(ext.artistName)
+        assertNull(ext.albumName)
+        assertFalse(ext.hasArtwork)
 
-        engine.syncPlaybackStateFromMedia3(
-            track = null,
-            playing = false,
-            positionSeconds = 0
-        )
-        assertFalse(engine.isPlaying)
         engine.release()
     }
 
     @Test
-    fun `playback speed pitch and library sort order persist and reset properly`() {
+    fun `aligned dsp ranges parametric eq and compressor settings persist and reset flat clears parametric gains`() {
         val vm = CarAudioViewModel(app)
-        assertEquals(1.0f, vm.playbackSpeed.value, 0.01f)
-        assertEquals(1.0f, vm.playbackPitch.value, 0.01f)
-        assertEquals(LibrarySortOrder.RECENT, vm.librarySortOrder.value)
+        vm.setBassBoost(true, 10f, 32f)
+        vm.setSubBass(true, 14f, 75f)
+        vm.setStereoWidth(185f)
+        vm.setFilterHpf(true, 90f, 36, 1.25f)
+        vm.setFilterLpf(true, 14000f, 48, 0.9f)
+        vm.setCompressorParams(-22f, 6f, 8f, 180f)
+        vm.updateParametricBand(1, 1200f, 7.5f, 2.2f, ParametricFilterType.PEAKING, true)
 
-        vm.setPlaybackSpeed(1.25f)
-        vm.setPlaybackPitch(0.95f)
-        vm.setLibrarySortOrder(LibrarySortOrder.ARTIST)
+        assertEquals(32f, vm.dspSettings.value.bassBoostFreqHz, 0.01f)
+        assertEquals(75f, vm.dspSettings.value.subBassFreqHz, 0.01f)
+        assertEquals(185f, vm.dspSettings.value.stereoWidthPercent, 0.01f)
+        assertEquals(36, vm.dspSettings.value.hpfSlopeDb)
+        assertEquals(1.25f, vm.dspSettings.value.hpfQ, 0.01f)
+        assertEquals(48, vm.dspSettings.value.lpfSlopeDb)
+        assertEquals(-22f, vm.dspSettings.value.compressorThresholdDb, 0.01f)
+        assertEquals(6f, vm.dspSettings.value.compressorRatio, 0.01f)
 
-        assertEquals(1.25f, vm.playbackSpeed.value, 0.01f)
-        assertEquals(0.95f, vm.playbackPitch.value, 0.01f)
-        assertEquals(LibrarySortOrder.ARTIST, vm.librarySortOrder.value)
+        Thread.sleep(350)
+        val vmReloaded = CarAudioViewModel(app)
+        assertEquals(32f, vmReloaded.dspSettings.value.bassBoostFreqHz, 0.01f)
+        assertEquals(75f, vmReloaded.dspSettings.value.subBassFreqHz, 0.01f)
+        assertEquals(185f, vmReloaded.dspSettings.value.stereoWidthPercent, 0.01f)
+        assertEquals(36, vmReloaded.dspSettings.value.hpfSlopeDb)
+        assertEquals(1.25f, vmReloaded.dspSettings.value.hpfQ, 0.01f)
+        assertEquals(-22f, vmReloaded.dspSettings.value.compressorThresholdDb, 0.01f)
+        assertEquals(7.5f, vmReloaded.equalizerSettings.value.parametricBands.first().gainDb, 0.01f)
 
-        val vm2 = CarAudioViewModel(app)
-        assertEquals(1.25f, vm2.playbackSpeed.value, 0.01f)
-        assertEquals(0.95f, vm2.playbackPitch.value, 0.01f)
-        assertEquals(LibrarySortOrder.ARTIST, vm2.librarySortOrder.value)
-
-        vm2.resetPlaybackSpeedPitch()
-        assertEquals(1.0f, vm2.playbackSpeed.value, 0.01f)
-        assertEquals(1.0f, vm2.playbackPitch.value, 0.01f)
-    }
-
-    @Test
-    fun `sleep timer starts toggles end of track and cancels cleanly`() {
-        val vm = CarAudioViewModel(app)
-        assertNull(vm.sleepTimerRemainingSec.value)
-        assertFalse(vm.sleepTimerStopAfterTrack.value)
-
-        vm.startSleepTimer(15)
-        assertNotNull(vm.sleepTimerRemainingSec.value)
-        assertEquals(15 * 60, vm.sleepTimerRemainingSec.value)
-        assertFalse(vm.sleepTimerStopAfterTrack.value)
-
-        vm.toggleSleepAfterCurrentTrack()
-        assertTrue(vm.sleepTimerStopAfterTrack.value)
-        assertNull(vm.sleepTimerRemainingSec.value)
-
-        vm.cancelSleepTimer()
-        assertNull(vm.sleepTimerRemainingSec.value)
-        assertFalse(vm.sleepTimerStopAfterTrack.value)
-    }
-
-    @Test
-    fun `play all play playlist and play folder build real queues`() {
-        val vm = CarAudioViewModel(app)
-        val tracks = listOf(
-            AudioTrackItem("t1", "Alpha", "Artist 1", "Album 1", 120, folderName = "Rock"),
-            AudioTrackItem("t2", "Beta", "Artist 2", "Album 2", 150, folderName = "Jazz"),
-            AudioTrackItem("t3", "Gamma", "Artist 1", "Album 1", 180, folderName = "Rock")
-        )
-        vm.playAllTracks(shuffled = false, sourceList = tracks)
-        assertEquals(3, vm.queueTracks.value.size)
-        assertEquals("t1", vm.currentTrack.value?.id)
-
-        vm.playFolder("Rock")
-        assertEquals(listOf("t1", "t3"), vm.queueTracks.value.map { it.id })
-
-        vm.createPlaylist("Favoritos Rock")
-        val plId = vm.playlists.value.first().id
-        vm.addTrackToPlaylist(plId, "t3")
-        vm.playPlaylist(plId, shuffled = false)
-        assertEquals(listOf("t3"), vm.queueTracks.value.map { it.id })
+        vmReloaded.resetEqualizerFlat()
+        assertTrue(vmReloaded.equalizerSettings.value.parametricBands.all { it.gainDb == 0f })
     }
 }

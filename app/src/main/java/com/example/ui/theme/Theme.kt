@@ -2,7 +2,6 @@ package com.example.ui.theme
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import com.example.model.CarAudioThemeType
 
@@ -11,45 +10,26 @@ fun CarAudioAppTheme(
     themeType: CarAudioThemeType = CarAudioThemeType.NEON_DSP_PRO,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (themeType.isLightTheme) {
-        lightColorScheme(
-            primary = themeType.primaryColor,
-            onPrimary = themeType.onPrimaryColor,
-            primaryContainer = themeType.cardColor,
-            onPrimaryContainer = themeType.primaryColor,
-            secondary = themeType.accentColor,
-            onSecondary = themeType.onPrimaryColor,
-            secondaryContainer = themeType.cardColor,
-            onSecondaryContainer = themeType.accentColor,
-            tertiary = themeType.accentColor,
-            background = themeType.backgroundColor,
-            onBackground = themeType.textColor,
-            surface = themeType.surfaceColor,
-            onSurface = themeType.textColor,
-            surfaceVariant = themeType.cardColor,
-            onSurfaceVariant = themeType.textSecondaryColor,
-            error = themeType.errorColor
-        )
-    } else {
-        darkColorScheme(
-            primary = themeType.primaryColor,
-            onPrimary = themeType.onPrimaryColor,
-            primaryContainer = themeType.surfaceColor,
-            onPrimaryContainer = themeType.primaryColor,
-            secondary = themeType.accentColor,
-            onSecondary = themeType.onPrimaryColor,
-            secondaryContainer = themeType.surfaceColor,
-            onSecondaryContainer = themeType.accentColor,
-            tertiary = themeType.accentColor,
-            background = themeType.backgroundColor,
-            onBackground = themeType.textColor,
-            surface = themeType.surfaceColor,
-            onSurface = themeType.textColor,
-            surfaceVariant = themeType.cardColor,
-            onSurfaceVariant = themeType.textSecondaryColor,
-            error = themeType.errorColor
-        )
-    }
+    val active = CarAudioThemeType.NEON_DSP_PRO
+    val colorScheme = darkColorScheme(
+        primary = active.primaryColor,
+        onPrimary = active.onPrimaryColor,
+        primaryContainer = active.cardColor,
+        onPrimaryContainer = active.accentColor,
+        secondary = active.accentColor,
+        onSecondary = active.onPrimaryColor,
+        secondaryContainer = active.surfaceColor,
+        onSecondaryContainer = active.accentColor,
+        tertiary = active.meterPeakColor,
+        background = active.backgroundColor,
+        onBackground = active.textColor,
+        surface = active.surfaceColor,
+        onSurface = active.textColor,
+        surfaceVariant = active.cardColor,
+        onSurfaceVariant = active.textSecondaryColor,
+        outline = active.borderColor,
+        error = active.errorColor
+    )
 
     MaterialTheme(
         colorScheme = colorScheme,

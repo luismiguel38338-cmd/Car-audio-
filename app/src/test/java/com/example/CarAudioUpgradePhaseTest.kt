@@ -3,6 +3,8 @@ package com.example
 import android.app.Application
 import android.content.Context
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
@@ -15,23 +17,21 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.example.audio.CarAudioEngine
 import com.example.data.LocalPreferencesStore
-import com.example.model.AudioTrackItem
+import com.example.model.AppSection
 import com.example.model.BassMode
 import com.example.model.CarAudioThemeType
-import com.example.model.CloudUserProfile
 import com.example.model.DevicePowerTelemetry
 import com.example.model.DspCapabilityReport
 import com.example.model.DspEngineStatus
 import com.example.model.DspSettings
 import com.example.model.EqPresetCatalog
 import com.example.model.EqualizerSettings
-import com.example.model.LocalProfileStats
+import com.example.model.ExternalSessionState
 import com.example.model.OutputDeviceStatus
 import com.example.model.OutputKind
 import com.example.model.SplWeighting
 import com.example.ui.components.AudioMetersView
-import com.example.ui.components.DrivingModeView
-import com.example.ui.components.ProfileView
+import com.example.ui.components.HomeDashboardView
 import com.example.ui.components.SmartLightStatus
 import com.example.ui.components.SmartStatusLedBadge
 import com.example.ui.theme.CarAudioAppTheme
@@ -117,13 +117,9 @@ class CarAudioUpgradePhaseTest {
     @Test
     fun `local preferences defaults and per output kind profiles and spl weighting persist`() {
         val store = LocalPreferencesStore(app)
-        assertFalse(store.floatingEqOnLeave)
-        assertFalse(store.drivingModeEnabled)
         assertTrue(store.autoProfileByOutput)
         assertEquals(SplWeighting.C_WEIGHTING, store.loadSplWeighting())
 
-        store.floatingEqOnLeave = true
-        store.drivingModeEnabled = true
         store.autoProfileByOutput = false
         store.saveSplWeighting(SplWeighting.A_WEIGHTING)
 
@@ -136,8 +132,6 @@ class CarAudioUpgradePhaseTest {
         store.saveOutputKindProfile(OutputKind.BLUETOOTH, dspBt, eqBt)
 
         val reloaded = LocalPreferencesStore(app)
-        assertTrue(reloaded.floatingEqOnLeave)
-        assertTrue(reloaded.drivingModeEnabled)
         assertFalse(reloaded.autoProfileByOutput)
         assertEquals(SplWeighting.A_WEIGHTING, reloaded.loadSplWeighting())
         assertTrue(OutputKind.BLUETOOTH in reloaded.loadSavedOutputProfileKinds())
@@ -154,9 +148,8 @@ class CarAudioUpgradePhaseTest {
     }
 
     @Test
-    fun `daylight studio light theme and effective band gain sanity`() {
-        assertEquals(8, CarAudioThemeType.entries.size)
-        assertTrue(CarAudioThemeType.DAYLIGHT_STUDIO.isLightTheme)
+    fun `unified black and purple theme and effective band gain sanity`() {
+        assertEquals(listOf(CarAudioThemeType.NEON_DSP_PRO), CarAudioThemeType.entries)
         assertFalse(CarAudioThemeType.NEON_DSP_PRO.isLightTheme)
 
         val dsp = DspSettings(
@@ -177,46 +170,6 @@ class CarAudioUpgradePhaseTest {
         val highGain = CarAudioEngine.computeEffectiveBandGainDb(8000, dsp, eq)
         assertTrue("Expected positive low gain, got $lowGain", lowGain > 3.0f)
         assertTrue("Expected positive high gain, got $highGain", highGain > 2.0f)
-    }
-
-    @Test
-    fun `driving mode view displays honest disclaimer and triggers transport and exit actions`() {
-        var playPauseClicked = false
-        var exitClicked = false
-        val theme = CarAudioThemeType.DAYLIGHT_STUDIO
-
-        composeTestRule.setContent {
-            CarAudioAppTheme(themeType = theme) {
-                DrivingModeView(
-                    theme = theme,
-                    currentTrack = AudioTrackItem("d1", "Prueba Cabina", "LM Produce", durationSeconds = 190),
-                    isPlaying = true,
-                    volumeLevel = 0.7f,
-                    dspSettings = DspSettings(),
-                    capabilityReport = DspCapabilityReport(engineStatus = DspEngineStatus.ACTIVE_INTERNAL),
-                    outputDeviceStatus = OutputDeviceStatus("BT: Auto", OutputKind.BLUETOOTH),
-                    quickPresets = EqPresetCatalog.presets.take(3),
-                    activePresetName = "Estudio Equilibrado",
-                    drivingKeepScreenOn = true,
-                    onPlayPause = { playPauseClicked = true },
-                    onPrevious = {},
-                    onNext = {},
-                    onVolumeChange = {},
-                    onSelectPreset = {},
-                    onToggleKeepScreenOn = {},
-                    onExitDrivingMode = { exitClicked = true }
-                )
-            }
-        }
-        composeTestRule.waitForIdle()
-
-        composeTestRule.onNodeWithTag("driving_mode_disclaimer_banner").assertIsDisplayed()
-        composeTestRule.onNodeWithText("No es Android Auto oficial", substring = true).assertIsDisplayed()
-        composeTestRule.onNodeWithTag("driving_play_pause_button").performScrollTo().assertIsDisplayed().performClick()
-        composeTestRule.onNodeWithTag("driving_exit_button").performScrollTo().assertIsDisplayed().performClick()
-
-        assertTrue(playPauseClicked)
-        assertTrue(exitClicked)
     }
 
     @Test
@@ -267,78 +220,36 @@ class CarAudioUpgradePhaseTest {
     }
 
     @Test
-    fun `profile view shows optional google sign in when signed out and delete dialog when signed in`() {
+    fun `compact 320dp home dashboard and smart status led badges render cleanly`() {
         val theme = CarAudioThemeType.NEON_DSP_PRO
-        val stats = LocalProfileStats(displayName = "Cabina Demo")
+        var navigatedSection: AppSection? = null
 
         composeTestRule.setContent {
             CarAudioAppTheme(themeType = theme) {
-                ProfileView(
-                    theme = theme,
-                    stats = stats,
-                    topTracks = emptyList(),
-                    favoriteTracks = emptyList(),
-                    playCounts = emptyMap(),
-                    onUpdateProfileName = {},
-                    onPlayTrack = {},
-                    userProfile = null
-                )
-            }
-        }
-        composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithTag("profile_google_signin_button").assertIsDisplayed()
-    }
-
-    @Test
-    fun `profile view signed in exposes sign out and account deletion confirmation`() {
-        val theme = CarAudioThemeType.NEON_DSP_PRO
-        val stats = LocalProfileStats(displayName = "Cabina Demo")
-        var deleteConfirmed = false
-
-        composeTestRule.setContent {
-            CarAudioAppTheme(themeType = theme) {
-                ProfileView(
-                    theme = theme,
-                    stats = stats,
-                    topTracks = emptyList(),
-                    favoriteTracks = emptyList(),
-                    playCounts = emptyMap(),
-                    onUpdateProfileName = {},
-                    onPlayTrack = {},
-                    userProfile = CloudUserProfile(
-                        id = "uid_test",
-                        userId = "uid_test",
-                        displayName = "Luis Miguel",
-                        email = "cabina@example.com"
-                    ),
-                    cloudSyncActive = true,
-                    onDeleteAccountAndCloudData = { onOk, _ ->
-                        deleteConfirmed = true
-                        onOk()
-                    }
-                )
-            }
-        }
-        composeTestRule.waitForIdle()
-
-        composeTestRule.onNodeWithTag("profile_signout_button").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("profile_delete_account_button").assertIsDisplayed().performClick()
-        composeTestRule.waitForIdle()
-
-        composeTestRule.onNodeWithTag("profile_confirm_delete_account_button").assertIsDisplayed().performClick()
-        assertTrue(deleteConfirmed)
-    }
-
-    @Test
-    fun `smart status led badge renders all status modes cleanly on compact 320dp width`() {
-        val theme = CarAudioThemeType.NEON_DSP_PRO
-        composeTestRule.setContent {
-            CarAudioAppTheme(themeType = theme) {
-                Box(modifier = Modifier.width(320.dp)) {
-                    androidx.compose.foundation.layout.Column {
+                Box(modifier = Modifier.width(320.dp).height(640.dp)) {
+                    Column {
                         SmartStatusLedBadge(SmartLightStatus.ACTIVE_READY, "DIRECTO", theme, liteVisuals = true)
                         SmartStatusLedBadge(SmartLightStatus.WARNING_LIMIT, "COMPATIBLE", theme, liteVisuals = true)
                         SmartStatusLedBadge(SmartLightStatus.DANGER_CLIP, "CLIPPING", theme, liteVisuals = true)
+                        HomeDashboardView(
+                            theme = theme,
+                            dspSettings = DspSettings(),
+                            equalizerSettings = EqualizerSettings(),
+                            capabilityReport = DspCapabilityReport(engineStatus = DspEngineStatus.ACTIVE_EXTERNAL),
+                            externalSession = ExternalSessionState(),
+                            outputDeviceStatus = OutputDeviceStatus(),
+                            bassMode = BassMode.NORMAL,
+                            presets = EqPresetCatalog.presets,
+                            liteVisuals = true,
+                            onNavigateSection = { navigatedSection = it },
+                            onTogglePlayPause = {},
+                            onNextTrack = {},
+                            onPreviousTrack = {},
+                            onLaunchMusicApp = {},
+                            onSelectBassMode = {},
+                            onSelectPreset = {},
+                            modifier = Modifier.weight(1f)
+                        )
                     }
                 }
             }
@@ -348,5 +259,9 @@ class CarAudioUpgradePhaseTest {
         composeTestRule.onNodeWithText("DIRECTO").assertIsDisplayed()
         composeTestRule.onNodeWithText("COMPATIBLE").assertIsDisplayed()
         composeTestRule.onNodeWithText("CLIPPING").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("home_dashboard_view").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("home_open_player_button").performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+        assertEquals(AppSection.PLAYER, navigatedSection)
     }
 }

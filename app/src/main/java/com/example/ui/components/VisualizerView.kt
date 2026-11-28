@@ -68,7 +68,7 @@ fun VisualizerView(
             .background(Color.Transparent)
             .testTag("visualizer_view")
     ) {
-        // Optimización rápida TECNO BG6 / ahorro de batería + Cabina reactiva
+        // Optimización rápida de ahorro de batería + Cabina reactiva
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -97,7 +97,7 @@ fun VisualizerView(
                         )
                         Column {
                             Text(
-                                text = "Modo Ligero (TECNO BG6 / Ahorro)",
+                                text = "Modo Ligero (Ahorro y Fluidez)",
                                 color = theme.textColor,
                                 fontSize = 12.5.sp,
                                 fontWeight = FontWeight.Bold

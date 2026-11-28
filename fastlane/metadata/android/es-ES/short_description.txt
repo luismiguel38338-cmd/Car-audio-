@@ -1,1 +1,1 @@
-Reproductor de música local con ecualizador de 10/31 bandas, Bass Boost y RTA.
+Procesador de audio DSP en 5 secciones, EQ 31B/10B, Bass Boost 3D y RTA.

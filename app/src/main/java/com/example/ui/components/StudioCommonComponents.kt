@@ -1,12 +1,6 @@
 package com.example.ui.components
 
-import android.content.ActivityNotFoundException
-import android.content.Context
-import android.content.Intent
-import android.graphics.Bitmap
-import android.net.Uri
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,160 +8,63 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
-import androidx.compose.material.icons.automirrored.filled.QueueMusic
-import androidx.compose.material.icons.filled.Audiotrack
-import androidx.compose.material.icons.filled.CompareArrows
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.automirrored.filled.CompareArrows
+import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.QueuePlayNext
 import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
-import com.example.audio.AlbumArtCache
 import com.example.model.AbSlot
-import com.example.model.AudioTrackItem
 import com.example.model.CarAudioThemeType
 import com.example.model.DspAbSnapshot
-
-@Composable
-fun TrackArtwork(
-    track: AudioTrackItem?,
-    theme: CarAudioThemeType,
-    size: Dp = 44.dp,
-    cornerRadius: Dp = 10.dp,
-    modifier: Modifier = Modifier
-) {
-    val context = LocalContext.current
-    var embeddedBitmap by remember(track?.stableKey) {
-        mutableStateOf<Bitmap?>(AlbumArtCache.getCached(track?.customUri))
-    }
-
-    LaunchedEffect(track?.stableKey, track?.customUri) {
-        val uri = track?.customUri
-        if (uri != null && track.albumArtUri == null && embeddedBitmap == null) {
-            embeddedBitmap = AlbumArtCache.loadOrGet(context, uri)
-        } else if (uri != null && embeddedBitmap == null) {
-            // Also populate cache silently in case MediaStore albumArtUri fails
-            embeddedBitmap = AlbumArtCache.loadOrGet(context, uri)
-        }
-    }
-
-    Box(
-        modifier = modifier
-            .size(size)
-            .clip(RoundedCornerShape(cornerRadius))
-            .background(
-                Brush.linearGradient(
-                    listOf(
-                        theme.cardColor,
-                        theme.surfaceColor
-                    )
-                )
-            )
-            .border(0.75.dp, theme.cardColor, RoundedCornerShape(cornerRadius)),
-        contentAlignment = Alignment.Center
-    ) {
-        when {
-            track?.albumArtUri != null -> {
-                AsyncImage(
-                    model = ImageRequest.Builder(context)
-                        .data(track.albumArtUri)
-                        .crossfade(true)
-                        .build(),
-                    contentDescription = track.title,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-            embeddedBitmap != null -> {
-                Image(
-                    bitmap = embeddedBitmap!!.asImageBitmap(),
-                    contentDescription = track?.title ?: "Carátula",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-            else -> {
-                Icon(
-                    imageVector = Icons.Default.Audiotrack,
-                    contentDescription = track?.title ?: "Audio",
-                    tint = theme.accentColor.copy(alpha = 0.8f),
-                    modifier = Modifier.size((size.value * 0.45f).dp)
-                )
-            }
-        }
-    }
-}
+import com.example.model.ExternalSessionState
+import com.example.model.OutputDeviceStatus
 
 @Composable
 fun MiniPlayerBar(
-    track: AudioTrackItem,
-    isPlaying: Boolean,
-    playbackSeconds: Int,
+    externalSession: ExternalSessionState,
+    outputDeviceStatus: OutputDeviceStatus,
+    activePresetName: String,
     theme: CarAudioThemeType,
     onOpenPlayer: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onNextTrack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val progress = if (track.durationSeconds > 0) {
-        (playbackSeconds.toFloat() / track.durationSeconds.toFloat()).coerceIn(0f, 1f)
-    } else 0f
+    val isPlaying = externalSession.isPlaying || externalSession.isSystemMusicActive
 
     Surface(
-        color = theme.surfaceColor.copy(alpha = 0.88f),
+        color = theme.surfaceColor.copy(alpha = 0.94f),
         tonalElevation = 6.dp,
         shadowElevation = 10.dp,
         modifier = modifier
@@ -183,20 +80,12 @@ fun MiniPlayerBar(
                     .background(
                         Brush.horizontalGradient(
                             listOf(
-                                theme.primaryColor.copy(alpha = if (isPlaying) 0.70f else 0.30f),
+                                theme.primaryColor.copy(alpha = if (isPlaying) 0.78f else 0.30f),
                                 theme.silverDetailColor.copy(alpha = 0.28f),
-                                theme.accentColor.copy(alpha = if (isPlaying) 0.70f else 0.30f)
+                                theme.accentColor.copy(alpha = if (isPlaying) 0.78f else 0.30f)
                             )
                         )
                     )
-            )
-            LinearProgressIndicator(
-                progress = { progress },
-                color = theme.primaryColor,
-                trackColor = theme.cardColor,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(2.5.dp)
             )
             Row(
                 modifier = Modifier
@@ -205,15 +94,25 @@ fun MiniPlayerBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                TrackArtwork(
-                    track = track,
-                    theme = theme,
-                    size = 42.dp,
-                    cornerRadius = 10.dp
-                )
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(theme.cardColor)
+                        .border(1.dp, theme.primaryColor.copy(alpha = 0.55f), RoundedCornerShape(10.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.GraphicEq,
+                        contentDescription = "Sesión de audio activa",
+                        tint = theme.accentColor,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = track.title,
+                        text = externalSession.trackTitle
+                            ?: if (isPlaying) "Reproducción Activa en Sistema" else "Sesión del Sistema",
                         color = theme.textColor,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -221,7 +120,7 @@ fun MiniPlayerBar(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "${track.artist} • ${formatDurationSeconds(playbackSeconds)} / ${formatDurationSeconds(track.durationSeconds)}",
+                        text = "${outputDeviceStatus.label} • $activePresetName",
                         color = theme.textSecondaryColor,
                         fontSize = 11.sp,
                         maxLines = 1,
@@ -236,17 +135,17 @@ fun MiniPlayerBar(
                         .background(
                             Brush.linearGradient(
                                 listOf(
-                                    theme.primaryColor.copy(alpha = 0.30f),
-                                    theme.accentColor.copy(alpha = 0.18f)
+                                    theme.primaryColor.copy(alpha = 0.34f),
+                                    theme.accentColor.copy(alpha = 0.20f)
                                 )
                             )
                         )
-                        .border(1.dp, theme.accentColor.copy(alpha = 0.55f), CircleShape)
+                        .border(1.dp, theme.accentColor.copy(alpha = 0.65f), CircleShape)
                         .testTag("mini_player_play_pause")
                 ) {
                     Icon(
                         imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                        contentDescription = if (isPlaying) "Pausar" else "Reproducir",
+                        contentDescription = if (isPlaying) "Pausar o alternar" else "Reproducir o alternar",
                         tint = theme.silverDetailColor
                     )
                 }
@@ -264,78 +163,6 @@ fun MiniPlayerBar(
                 }
             }
         }
-    }
-}
-
-@Composable
-fun TrackDetailsDialog(
-    track: AudioTrackItem,
-    playCount: Int,
-    theme: CarAudioThemeType,
-    onDismiss: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = theme.cardColor,
-        title = {
-            Text(
-                text = "Detalles de pista",
-                color = theme.textColor,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold
-            )
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.padding(bottom = 6.dp)
-                ) {
-                    TrackArtwork(track = track, theme = theme, size = 48.dp, cornerRadius = 10.dp)
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(track.title, color = theme.textColor, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text(track.artist, color = theme.accentColor, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-                TrackDetailRow("Álbum", track.album, theme)
-                TrackDetailRow("Carpeta", track.folderName, theme)
-                TrackDetailRow("Formato", track.audioFormatLabel, theme)
-                TrackDetailRow("Duración", formatDurationSeconds(track.durationSeconds), theme)
-                if (track.bitrateKbps > 0) {
-                    TrackDetailRow("Bitrate", "${track.bitrateKbps} kbps", theme)
-                }
-                TrackDetailRow("Reproducciones", "$playCount", theme)
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cerrar", color = theme.accentColor, fontWeight = FontWeight.Bold)
-            }
-        }
-    )
-}
-
-@Composable
-private fun TrackDetailRow(label: String, value: String, theme: CarAudioThemeType) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .background(theme.backgroundColor)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(label, color = theme.textSecondaryColor, fontSize = 11.sp)
-        Spacer(modifier = Modifier.width(12.dp))
-        Text(
-            text = value,
-            color = theme.textColor,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
     }
 }
 
@@ -372,8 +199,12 @@ fun DspSliderRow(
                 modifier = Modifier.weight(1f)
             )
             Surface(
-                shape = RoundedCornerShape(6.dp),
-                color = theme.backgroundColor
+                shape = RoundedCornerShape(8.dp),
+                color = theme.backgroundColor.copy(alpha = 0.92f),
+                border = BorderStroke(
+                    0.8.dp,
+                    if (enabled) theme.primaryColor.copy(alpha = 0.55f) else theme.borderColor
+                )
             ) {
                 val formatted = if (decimals == 0) {
                     "${value.toInt()} $unit"
@@ -382,11 +213,11 @@ fun DspSliderRow(
                 }
                 Text(
                     text = formatted.trim(),
-                    color = if (enabled) theme.accentColor else theme.textSecondaryColor,
+                    color = if (enabled) theme.silverDetailColor else theme.textSecondaryColor,
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Bold,
                     fontFamily = FontFamily.Monospace,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
                 )
             }
         }
@@ -397,13 +228,13 @@ fun DspSliderRow(
             valueRange = range,
             enabled = enabled,
             colors = SliderDefaults.colors(
-                thumbColor = theme.primaryColor,
-                activeTrackColor = theme.accentColor,
+                thumbColor = theme.silverDetailColor,
+                activeTrackColor = theme.primaryColor,
                 inactiveTrackColor = theme.cardColor
             ),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(34.dp)
+                .height(36.dp)
         )
     }
 }
@@ -421,28 +252,6 @@ fun formatMinutesSecondsClock(totalSec: Int): String {
     val mins = (s % 3600) / 60
     val rem = s % 60
     return if (hrs > 0) "%d:%02d:%02d".format(hrs, mins, rem) else "%d:%02d".format(mins, rem)
-}
-
-/**
- * Opens a search or URL cleanly in the official YouTube Music app when installed,
- * falling back to standard browser URL without broad package queries.
- */
-fun openInYouTubeMusic(context: Context, url: String) {
-    val uri = Uri.parse(url)
-    try {
-        val ytMusicIntent = Intent(Intent.ACTION_VIEW, uri).apply {
-            setPackage("com.google.android.apps.youtube.music")
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        context.startActivity(ytMusicIntent)
-    } catch (_: ActivityNotFoundException) {
-        try {
-            val webIntent = Intent(Intent.ACTION_VIEW, uri).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            context.startActivity(webIntent)
-        } catch (_: Throwable) {}
-    } catch (_: Throwable) {}
 }
 
 @Composable
@@ -475,7 +284,7 @@ fun AbQuickComparisonBar(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.CompareArrows,
+                        imageVector = Icons.AutoMirrored.Filled.CompareArrows,
                         contentDescription = "Comparación A/B",
                         tint = theme.accentColor,
                         modifier = Modifier.size(18.dp)
@@ -512,6 +321,7 @@ fun AbQuickComparisonBar(
                     border = BorderStroke(1.dp, if (isA) theme.accentColor else theme.cardColor),
                     modifier = Modifier
                         .weight(1f)
+                        .heightIn(min = 48.dp)
                         .testTag("ab_apply_a_button")
                 ) {
                     Text(
@@ -529,6 +339,7 @@ fun AbQuickComparisonBar(
                     border = BorderStroke(1.dp, if (isB) theme.accentColor else theme.cardColor),
                     modifier = Modifier
                         .weight(1f)
+                        .heightIn(min = 48.dp)
                         .testTag("ab_apply_b_button")
                 ) {
                     Text(
@@ -549,6 +360,7 @@ fun AbQuickComparisonBar(
                     ),
                     modifier = Modifier
                         .weight(1f)
+                        .heightIn(min = 48.dp)
                         .testTag("ab_swap_button")
                 ) {
                     Text(
@@ -562,174 +374,39 @@ fun AbQuickComparisonBar(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = "Guardar actual en:",
                     color = theme.textSecondaryColor,
-                    fontSize = 10.5.sp,
-                    modifier = Modifier.align(Alignment.CenterVertically)
+                    fontSize = 10.5.sp
                 )
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(10.dp))
                         .background(theme.backgroundColor)
-                        .border(1.dp, theme.cardColor, RoundedCornerShape(8.dp))
+                        .border(1.dp, theme.borderColor, RoundedCornerShape(10.dp))
                         .clickable { onCaptureSlot(AbSlot.A) }
-                        .padding(horizontal = 10.dp, vertical = 5.dp)
-                        .testTag("ab_capture_a_chip")
+                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                        .testTag("ab_capture_a_chip"),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text("Fijar A", color = theme.accentColor, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Fijar A", color = theme.accentColor, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 }
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(10.dp))
                         .background(theme.backgroundColor)
-                        .border(1.dp, theme.cardColor, RoundedCornerShape(8.dp))
+                        .border(1.dp, theme.borderColor, RoundedCornerShape(10.dp))
                         .clickable { onCaptureSlot(AbSlot.B) }
-                        .padding(horizontal = 10.dp, vertical = 5.dp)
-                        .testTag("ab_capture_b_chip")
+                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                        .testTag("ab_capture_b_chip"),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text("Fijar B", color = theme.accentColor, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun TrackRowCard(
-    track: AudioTrackItem,
-    isActive: Boolean,
-    theme: CarAudioThemeType,
-    onSelect: () -> Unit,
-    onToggleFavorite: () -> Unit,
-    onAddToQueue: () -> Unit,
-    onPlayNext: () -> Unit,
-    onAddToPlaylist: () -> Unit,
-    onRemove: () -> Unit,
-    modifier: Modifier = Modifier,
-    onShowDetails: (() -> Unit)? = null
-) {
-    var menuExpanded by remember { mutableStateOf(false) }
-
-    val trackBorder = if (isActive) {
-        Brush.linearGradient(
-            listOf(
-                theme.silverDetailColor.copy(alpha = 0.50f),
-                theme.primaryColor.copy(alpha = 0.85f),
-                theme.accentColor.copy(alpha = 0.75f)
-            )
-        )
-    } else {
-        Brush.linearGradient(
-            listOf(
-                theme.silverDetailColor.copy(alpha = 0.14f),
-                theme.primaryColor.copy(alpha = 0.28f)
-            )
-        )
-    }
-
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .border(1.dp, trackBorder, RoundedCornerShape(15.dp))
-            .clickable { onSelect() }
-            .testTag("track_row_${track.id}"),
-        shape = RoundedCornerShape(15.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isActive) theme.cardColor.copy(alpha = 0.78f) else theme.surfaceColor.copy(alpha = 0.72f)
-        )
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            TrackArtwork(
-                track = track,
-                theme = theme,
-                size = 44.dp,
-                cornerRadius = 10.dp
-            )
-            Spacer(modifier = Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = track.title,
-                    color = if (isActive) theme.accentColor else theme.textColor,
-                    fontSize = 13.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "${track.artist} • ${formatDurationSeconds(track.durationSeconds)} • ${track.audioFormatLabel}",
-                    color = theme.textSecondaryColor,
-                    fontSize = 11.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            IconButton(onClick = onToggleFavorite, modifier = Modifier.size(48.dp)) {
-                Icon(
-                    imageVector = if (track.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                    contentDescription = "Favorito",
-                    tint = if (track.isFavorite) theme.accentColor else theme.textSecondaryColor,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-
-            Box {
-                IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Default.MoreVert, contentDescription = "Opciones de pista", tint = theme.textSecondaryColor)
-                }
-                DropdownMenu(
-                    expanded = menuExpanded,
-                    onDismissRequest = { menuExpanded = false },
-                    containerColor = theme.cardColor
-                ) {
-                    DropdownMenuItem(
-                        text = { Text("Reproducir a continuación", color = theme.textColor) },
-                        leadingIcon = { Icon(Icons.Default.QueuePlayNext, contentDescription = null, tint = theme.accentColor) },
-                        onClick = {
-                            menuExpanded = false
-                            onPlayNext()
-                        }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Añadir a la cola", color = theme.textColor) },
-                        leadingIcon = { Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = null, tint = theme.accentColor) },
-                        onClick = {
-                            menuExpanded = false
-                            onAddToQueue()
-                        }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Agregar a una lista", color = theme.textColor) },
-                        leadingIcon = { Icon(Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = null, tint = theme.accentColor) },
-                        onClick = {
-                            menuExpanded = false
-                            onAddToPlaylist()
-                        }
-                    )
-                    if (onShowDetails != null) {
-                        DropdownMenuItem(
-                            text = { Text("Detalles de pista", color = theme.textColor) },
-                            leadingIcon = { Icon(Icons.Default.Info, contentDescription = null, tint = theme.accentColor) },
-                            onClick = {
-                                menuExpanded = false
-                                onShowDetails()
-                            }
-                        )
-                    }
-                    DropdownMenuItem(
-                        text = { Text("Quitar de la biblioteca", color = theme.errorColor) },
-                        leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null, tint = theme.errorColor) },
-                        onClick = {
-                            menuExpanded = false
-                            onRemove()
-                        }
-                    )
+                    Text("Fijar B", color = theme.accentColor, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -769,34 +446,25 @@ fun GlassStudioCard(
 ) {
     val borderBrush = Brush.linearGradient(
         listOf(
-            theme.silverDetailColor.copy(alpha = if (highlightBorder) 0.42f else 0.16f),
-            theme.primaryColor.copy(alpha = if (highlightBorder) 0.78f else 0.34f),
-            theme.accentColor.copy(alpha = if (highlightBorder) 0.68f else 0.24f)
+            theme.silverDetailColor.copy(alpha = if (highlightBorder) 0.48f else 0.16f),
+            theme.primaryColor.copy(alpha = if (highlightBorder) 0.85f else 0.34f),
+            theme.accentColor.copy(alpha = if (highlightBorder) 0.72f else 0.24f)
         )
     )
-    val glassBg = if (theme.isLightTheme) {
-        Brush.verticalGradient(
-            listOf(
-                theme.surfaceColor.copy(alpha = 0.96f),
-                theme.backgroundColor.copy(alpha = 0.92f)
-            )
+    val glassBg = Brush.verticalGradient(
+        listOf(
+            theme.cardColor.copy(alpha = 0.76f),
+            theme.surfaceColor.copy(alpha = 0.90f),
+            theme.backgroundColor.copy(alpha = 0.96f)
         )
-    } else {
-        Brush.verticalGradient(
-            listOf(
-                theme.cardColor.copy(alpha = 0.68f),
-                theme.surfaceColor.copy(alpha = 0.84f),
-                theme.backgroundColor.copy(alpha = 0.90f)
-            )
-        )
-    }
+    )
     Card(
         modifier = modifier
             .fillMaxWidth()
             .border(1.dp, borderBrush, RoundedCornerShape(18.dp)),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
-            containerColor = androidx.compose.ui.graphics.Color.Transparent
+            containerColor = Color.Transparent
         )
     ) {
         Box(
@@ -816,8 +484,8 @@ fun BrandFooterBadge(
 ) {
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = theme.surfaceColor.copy(alpha = 0.85f),
-        border = BorderStroke(1.dp, theme.cardColor),
+        color = theme.surfaceColor.copy(alpha = 0.88f),
+        border = BorderStroke(1.dp, theme.borderColor),
         modifier = modifier.fillMaxWidth()
     ) {
         Row(
@@ -842,7 +510,7 @@ fun BrandFooterBadge(
                 )
             }
             Text(
-                text = "v6.5",
+                text = "v6.5.0",
                 color = theme.accentColor,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
@@ -863,4 +531,3 @@ fun formatStorageBytes(bytes: Long): String {
         else -> "%.0f KB".format(kb.coerceAtLeast(1.0))
     }
 }
-

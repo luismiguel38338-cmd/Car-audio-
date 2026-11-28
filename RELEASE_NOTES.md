@@ -1,45 +1,35 @@
-# Car Audio DSP Pro — v6.5.0 (Potencia tu Música • Epic Violet DSP Pro)
+# Car Audio DSP Pro — v6.5.0 (Edición Renovada Negro y Morado)
 
 **Versión:** `v6.5.0` (`versionCode 65000`)  
 **Autor / Marca:** **LM Produce — Producción de Luis Miguel** (`luismiguel38338@gmail.com`)  
 **Plataforma:** Android 7.0+ (API 24+) · Target / Compile SDK 36  
-**Motor:** Kotlin + Jetpack Compose Material 3 + Media3 / MediaSession + AudioFX (`DynamicsProcessing`, `Equalizer`, `BassBoost`, `Virtualizer`)
+**Motor:** Kotlin + Jetpack Compose Material 3 + Android AudioFX (`DynamicsProcessing`, `Equalizer`, `BassBoost`, `Virtualizer`, `LoudnessEnhancer`, `Visualizer`)
 
 ---
 
 ## Novedades Principales de v6.5.0
 
-### 1. Experiencia Reproductor del Teléfono + Cabina 3D
-- **Inicio rápido centrado en tu música:** Acceso inmediato a tus canciones locales recientes, favoritas, listas, accesos a **Mi Música**, **Música Online**, **Descargas** y botones directos de **Modo de Graves (Normal / Potente / Extremo)** sin fricción.
-- **Acceso directo real:** Sin pantallas de bloqueo ni inicio de sesión obligatorio, y sin sonidos automáticos al arrancar la app.
-- **Reproductor Media3 completo:** Reproducir/pausar, anterior/siguiente, barra de progreso interactiva, control de volumen, modo **Aleatorio (`Shuffle`)**, **Repetir (`Off / Todo / 1`)**, cola reordenable con ventana optimizada, **Temporizador de apagado**, carátulas en caché (`AlbumArtCache`) y controles en pantalla bloqueada y notificación `MediaStyle`.
+### 1. Nuevo Logo Oficial y Consola de Control Renovada (Negro OLED + Morado + Lila)
+- Nuevo logotipo circular e icono adaptativo de **Car Audio DSP Pro** en Negro Profundo (`#05040A`), Morado Neón (`#A855F7`) y Lila (`#C084FC`), junto con paleta unificada en pantallas y widgets.
+- Consola de control rediseñada con telemetría en vivo, control tonal maestro de 3 bandas (`Graves / Medios / Agudos`), selectores de pendiente `HPF / LPF` (`12 / 24 / 36 / 48 dB/oct` + factor `Q`), niveles armónicos (*Presencia, Claridad, Excitador*), parámetros completos del compresor MBC (*Threshold, Ratio, Attack, Release*) y pasos rápidos de volumen (`±10%`).
+- Corrección de rangos y persistencia completa de bandas paramétricas, filtros y compresor.
 
-### 2. Rediseño Visual Epic Violet DSP Pro (Glassmorphism OLED)
-- **Estética comercial de alta gama:** Fondo negro OLED profundo (`#05040A`), tarjetas de vidrio translúcido con reflejos y bordes luminosos en **Violeta Neón (`#A855F7`)**, **Morado LED (`#C084FC`)** y detalles en **Plata Estudio (`#E2E8F0`)**.
-- **Componentes 3D y medidores:** Perillas circulares 3D táctiles, cabina con subwoofers reactivos al ritmo, curva gráfica de frecuencias animada y medidores independientes de **Graves, Medios y Agudos**.
-- **7 temas seleccionables en Ajustes:** Desde *Epic Violet DSP Pro* hasta perfiles discretos nocturnos anti-deslumbramiento.
+### 2. Navegación Limpia de 5 Secciones (100% Local, Sin Inicio de Sesión Google)
+1. **Inicio:** Resumen de sesión de audio del sistema, salida conectada (Bluetooth, AUX, USB o Altavoz), telemetría de salida/graves/limitador, estado real del motor AudioFX y accesos rápidos.
+2. **Reproductor:** Controles multimedia oficiales del sistema (`AudioManager.dispatchMediaKeyEvent`), deslizador y botones de volumen `STREAM_MUSIC`, detección pasiva de sesión (`AudioPlaybackCallback`) y acceso directo a la app de música del teléfono sin bibliotecas duplicadas ni metadatos inventados.
+3. **Procesador DSP:** Sub-pestañas ordenadas (**Ecualizador** 31B/10B/Paramétrico 5B, **Graves y Sub** con perilla 3D y **BassMode** *Normal / Potente / Extremo*, **Dinámica y Filtros** con HPF/LPF, Balance, Anchura Estéreo, Compresor MBC y Limitador, y **Presets y Perfiles** con **15 presets desbloqueados** + comparador **A/B**).
+4. **Visualizador:** Cabina 3D y Subwoofers 3D reactivos, espectro RTA de 31 bandas, osciloscopio PCM, contador de Clipping, SPL relativo no calibrado (`dBA / dBC / dBZ`) y **Modo Ligero**.
+5. **Ajustes:** Diagnóstico de hardware y permisos, perfil automático por tipo de salida, **Respaldo y Restauración JSON** (SAF), verificador de nuevas versiones en **GitHub Releases**, **7 guías paso a paso**, reproducción del video de bienvenida y Política de Privacidad local.
 
-### 3. Ecualizador DSP Real + Bass Boost + Subwoofer
-- **10 bandas + 31 bandas ISO de 1/3 de octava + Paramétrico de 5 bandas:** Procesamiento real por hardware con `DynamicsProcessing` (API 28+) y respaldo automático `Equalizer`, evitando el doble procesamiento.
-- **Comparador instantáneo A / B:** Guarda y alterna dos configuraciones completas en vivo mientras escuchas tu música.
-- **10 Presets calibrados + perfiles personales:** *Dembow dominicano, Reggaetón, Bachata, Merengue, Trap, Hip-Hop, Electrónica, Rock, Música vocal* y *Personalizado*.
-- **Bass Boost (Normal / Potente / Extremo)** con limitador anti-clipping obligatorio en modo Extremo y pantalla dedicada **Subwoofer** con filtros subsónico y crossover `HPF / LPF`.
-
-### 4. Música Online Legal (Jamendo API v3 + YouTube Music) y Descargas Offline
-- **Jamendo API v3:** Búsqueda real de canciones, artistas y álbumes libres de derechos (requiere configurar `JAMENDO_CLIENT_ID` en Secrets / `.env`).
-- **Descargas Offline reales:** Progreso porcentual en tiempo real, pausa y reanudación HTTP `Range`, cancelación, eliminación y verificación estricta de licencia (`audiodownload_allowed`).
-- **YouTube Music oficial:** Búsquedas rápidas, historial y accesos directos favoritos hacia la app oficial sin extracción no autorizada.
-
-### 5. Rendimiento para Teléfonos Modestos (TECNO BG6 y Android 7–16)
-- **Modo Ligero (`liteVisuals`)** automático en dispositivos con poca RAM y configurable manualmente en Ajustes/Visualizador.
-- Cero asignaciones en bucle FFT/RTA, pausa automática del `Visualizer` en segundo plano y manejo limpio de `AudioFocus` + desconexión segura de Bluetooth/auriculares.
+### 3. Video de Bienvenida Offline, 2 Widgets y Preparación F-Droid (Apache-2.0)
+- Video MP4 local (~5 segundos) integrado en `res/raw/welcome_dsp_intro.mp4` al iniciar la app, con barra morada y botón **Saltar**.
+- **2 Widgets** para pantalla de inicio de Android: **Control Musical** y **Procesador DSP**.
+- Cero dependencias propietarias de Google/Firebase, `dependenciesInfo` desactivado para APK/AAB reproducibles, licencia `Apache-2.0` y metadatos Fastlane completos para **F-Droid**.
 
 ---
 
-## Paquetes Generados Automáticamente por GitHub Actions
+## Paquetes APK Generados por GitHub Actions
 
-Al publicar una etiqueta `v6.5.0` (o ejecutar el workflow **Build, Test & Multi-Platform Release**), el repositorio genera:
-1. `CarAudio-DSP-Pro-v6.5.0.apk` — Instalador directo Android / GitHub Releases / Obtainium.
-2. `CarAudio-DSP-Pro-v6.5.0-googleplay.aab` — Android App Bundle firmado para **Google Play Console** (cuando los Secrets de firma están configurados).
-3. `CarAudio-DSP-Pro-v6.5.0-release-signed.apk` — APK Release firmado para **Samsung Galaxy Store**, **Amazon Appstore**, **Huawei AppGallery** y distribución directa.
-4. `SHA256SUMS.txt` — Verificación criptográfica de integridad.
+1. `CarAudio-DSP-Pro-v6.5.0-debug.apk` — Instalador directo de prueba y GitHub Releases.
+2. `CarAudio-DSP-Pro-v6.5.0-release-signed.apk` — APK Release optimizado y firmado (con Secrets `KEYSTORE_BASE64`, `STORE_PASSWORD` y `KEY_PASSWORD`) para distribución directa, **Obtainium**, **APKPure** y **Aptoide**.
+3. `SHA256SUMS.txt` — Sumas de verificación SHA-256 de todos los archivos publicados.

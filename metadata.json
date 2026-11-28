@@ -1,6 +1,6 @@
 {
   "name": "Car Audio DSP Pro",
-  "description": "Reproductor y estudio de audio automotriz 3D para Android con Media3/ExoPlayer, cabina 3D reactiva con subwoofers e iluminación LED, ecualizador de 10 y 31 bandas, comparación A/B, analizador RTA y accesos directos a YouTube Music.",
+  "description": "Procesador DSP de audio automotriz para Android con estética negro OLED y morado, control multimedia del sistema, ecualizador de 10 y 31 bandas + paramétrico, Bass Boost, filtros y crossover, visualizador 3D/RTA, widgets y respaldo JSON.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
