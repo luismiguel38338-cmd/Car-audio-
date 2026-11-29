@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.os.BatteryManager
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
@@ -80,6 +81,12 @@ class CarAudioViewModel(application: Application) : AndroidViewModel(application
     // System Audio Session & Playback Transport State
     private val _externalSessionState = MutableStateFlow(audioEngine.externalSessionState)
     val externalSessionState: StateFlow<ExternalSessionState> = _externalSessionState.asStateFlow()
+
+    private val _sessionArtwork = MutableStateFlow(audioEngine.sessionArtworkBitmap)
+    val sessionArtwork: StateFlow<Bitmap?> = _sessionArtwork.asStateFlow()
+
+    private val _sourceAppIcon = MutableStateFlow(audioEngine.sourceAppIconBitmap)
+    val sourceAppIcon: StateFlow<Bitmap?> = _sourceAppIcon.asStateFlow()
 
     private val _isAnyAudioPlaying = MutableStateFlow(audioEngine.isPlaying)
     val isAnyAudioPlaying: StateFlow<Boolean> = _isAnyAudioPlaying.asStateFlow()
@@ -222,6 +229,8 @@ class CarAudioViewModel(application: Application) : AndroidViewModel(application
             val playing = audioEngine.isPlaying
             _isAnyAudioPlaying.value = playing
             _externalSessionState.value = audioEngine.externalSessionState
+            _sessionArtwork.value = audioEngine.sessionArtworkBitmap
+            _sourceAppIcon.value = audioEngine.sourceAppIconBitmap
             _sessionTarget.value = audioEngine.sessionTarget
             _fxEngineStatus.value = audioEngine.fxEngineStatus
             _capabilityReport.value = audioEngine.capabilityReport
@@ -272,6 +281,8 @@ class CarAudioViewModel(application: Application) : AndroidViewModel(application
                 }
                 audioEngine.refreshActivePlaybackSession()
                 _externalSessionState.value = audioEngine.externalSessionState
+                _sessionArtwork.value = audioEngine.sessionArtworkBitmap
+                _sourceAppIcon.value = audioEngine.sourceAppIconBitmap
                 _isAnyAudioPlaying.value = audioEngine.isPlaying
                 _sessionTarget.value = audioEngine.sessionTarget
                 _fxEngineStatus.value = audioEngine.fxEngineStatus
@@ -311,6 +322,8 @@ class CarAudioViewModel(application: Application) : AndroidViewModel(application
             audioEngine.refreshOutputDeviceStatus()
             audioEngine.refreshActivePlaybackSession()
             _externalSessionState.value = audioEngine.externalSessionState
+            _sessionArtwork.value = audioEngine.sessionArtworkBitmap
+            _sourceAppIcon.value = audioEngine.sourceAppIconBitmap
             _isAnyAudioPlaying.value = audioEngine.isPlaying
             _volumeLevel.value = audioEngine.getSystemMusicVolumeFraction()
             refreshDevicePowerTelemetry()
@@ -428,6 +441,8 @@ class CarAudioViewModel(application: Application) : AndroidViewModel(application
     fun refreshSystemSession() {
         audioEngine.refreshActivePlaybackSession()
         _externalSessionState.value = audioEngine.externalSessionState
+        _sessionArtwork.value = audioEngine.sessionArtworkBitmap
+        _sourceAppIcon.value = audioEngine.sourceAppIconBitmap
         _isAnyAudioPlaying.value = audioEngine.isPlaying
         _sessionTarget.value = audioEngine.sessionTarget
         _capabilityReport.value = audioEngine.capabilityReport
@@ -481,6 +496,14 @@ class CarAudioViewModel(application: Application) : AndroidViewModel(application
                 val extState = audioEngine.externalSessionState
                 if (_externalSessionState.value != extState) {
                     _externalSessionState.value = extState
+                }
+                val art = audioEngine.sessionArtworkBitmap
+                if (_sessionArtwork.value !== art) {
+                    _sessionArtwork.value = art
+                }
+                val appIcon = audioEngine.sourceAppIconBitmap
+                if (_sourceAppIcon.value !== appIcon) {
+                    _sourceAppIcon.value = appIcon
                 }
                 val sess = audioEngine.sessionTarget
                 if (_sessionTarget.value != sess) _sessionTarget.value = sess

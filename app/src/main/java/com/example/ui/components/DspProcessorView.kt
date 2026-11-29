@@ -110,10 +110,17 @@ fun DspProcessorView(
     onSetTrebleGain: (Float) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    var selectedSubTab by remember { mutableIntStateOf(0) } // 0: Ecualizador, 1: Graves y Sub, 2: Dinámica y Filtros, 3: Presets y Perfiles
+    var selectedSubTab by remember { mutableIntStateOf(0) } // 0: Ecualizador, 1: Graves y Sub, 2: Filtros y Crossover, 3: Presets y Perfiles, 4: Estéreo y Realce, 5: Dinámica y Limitador
     var eqViewMode by remember { mutableIntStateOf(0) } // 0: 31B, 1: 10B, 2: Paramétrico 5B
 
-    val subTabs = listOf("Ecualizador", "Graves y Sub", "Dinámica y Filtros", "Presets y Perfiles")
+    val subTabs = listOf(
+        "Ecualizador",
+        "Graves y Sub",
+        "Filtros y Crossover",
+        "Presets y Perfiles",
+        "Estéreo y Realce",
+        "Dinámica y Limitador"
+    )
     val slopeOptions = listOf(12, 24, 36, 48)
 
     Column(
@@ -455,18 +462,19 @@ fun DspProcessorView(
                 }
             }
 
-            // SUB-PESTAÑA 1: GRAVES Y SUBWOOFER
+            // SUB-PESTAÑA 1: GRAVES Y SUBWOOFER (3 PANELES DEDICADOS)
             1 -> {
                 GlassStudioCard(
                     theme = theme,
-                    highlightBorder = dspActive && (dspSettings.bassBoostEnabled || dspSettings.subBassEnabled)
+                    highlightBorder = dspActive && (dspSettings.bassBoostEnabled || dspSettings.subBassEnabled),
+                    modifier = Modifier.testTag("dsp_bass_modes_panel")
                 ) {
                     Column(
                         modifier = Modifier.padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
-                            text = "MODO DE GRAVES Y PROTECCIÓN",
+                            text = "MODO DE GRAVES Y SUB-BASS MÁXIMO",
                             color = theme.silverDetailColor,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Black
@@ -480,12 +488,12 @@ fun DspProcessorView(
                                 Column(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .heightIn(min = 56.dp)
+                                        .heightIn(min = 60.dp)
                                         .clip(RoundedCornerShape(12.dp))
                                         .background(if (selected) theme.primaryColor.copy(alpha = 0.25f) else theme.backgroundColor.copy(alpha = 0.88f))
                                         .border(1.2.dp, if (selected) theme.accentColor else theme.borderColor, RoundedCornerShape(12.dp))
                                         .clickable(enabled = dspActive) { onSelectBassMode(mode) }
-                                        .padding(10.dp)
+                                        .padding(8.dp)
                                         .testTag("bass_mode_${mode.name.lowercase()}"),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.Center
@@ -497,10 +505,11 @@ fun DspProcessorView(
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        text = "+${mode.defaultBoostDb.toInt()} dB",
+                                        text = "+${mode.defaultBoostDb.toInt()} / Sub +${mode.defaultSubBassDb.toInt()} dB",
                                         color = theme.accentColor,
-                                        fontSize = 10.sp,
-                                        fontFamily = FontFamily.Monospace
+                                        fontSize = 9.5.sp,
+                                        fontFamily = FontFamily.Monospace,
+                                        maxLines = 1
                                     )
                                 }
                             }
@@ -510,50 +519,44 @@ fun DspProcessorView(
                             color = theme.textSecondaryColor,
                             fontSize = 11.sp
                         )
+                        GlowActionButton(
+                            text = "Activar Sub-Bass Extremo (32 Hz)",
+                            theme = theme,
+                            onClick = {
+                                if (dspActive) {
+                                    onSelectBassMode(BassMode.EXTREME)
+                                    onSetSubBass(true, 16.0f, 32f)
+                                    onSetBassBoost(true, 20.0f, 36f)
+                                    onSetBassPunch(9.5f)
+                                }
+                            },
+                            isPrimary = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("dsp_max_subbass_button")
+                        )
                     }
                 }
 
-                GlassStudioCard(theme = theme, highlightBorder = dspActive && dspSettings.bassBoostEnabled) {
+                // Panel dedicado al Subwoofer profundo y pegada SPL
+                GlassStudioCard(
+                    theme = theme,
+                    highlightBorder = dspActive && dspSettings.subBassEnabled,
+                    modifier = Modifier.testTag("dsp_subwoofer_panel")
+                ) {
                     Column(
                         modifier = Modifier.padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        DspToggleRow(
-                            label = "Bass Boost (Hardware + EQ)",
-                            checked = dspSettings.bassBoostEnabled,
-                            enabled = dspActive,
-                            theme = theme,
-                            onCheckedChange = { onSetBassBoost(it, dspSettings.bassBoostDb, dspSettings.bassBoostFreqHz) }
+                        Text(
+                            text = "SUBWOOFER PROFUNDO Y PEGADA SPL",
+                            color = theme.silverDetailColor,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Black
                         )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceEvenly
-                        ) {
-                            RotaryKnob3D(
-                                label = "Ganancia Bass",
-                                value = dspSettings.bassBoostDb,
-                                range = 0f..15f,
-                                unit = "dB",
-                                theme = theme,
-                                enabled = dspActive && dspSettings.bassBoostEnabled,
-                                onValueChange = { onSetBassBoost(dspSettings.bassBoostEnabled, it, dspSettings.bassBoostFreqHz) }
-                            )
-                            RotaryKnob3D(
-                                label = "Frec. Bass",
-                                value = dspSettings.bassBoostFreqHz,
-                                range = 30f..100f,
-                                unit = "Hz",
-                                decimals = 0,
-                                theme = theme,
-                                enabled = dspActive && dspSettings.bassBoostEnabled,
-                                onValueChange = { onSetBassBoost(dspSettings.bassBoostEnabled, dspSettings.bassBoostDb, it) }
-                            )
-                        }
-
-                        HorizontalDivider(color = theme.borderColor)
-
                         DspToggleRow(
-                            label = "Sub-Bass Profundo (25–80 Hz)",
+                            label = "Sub-Bass Profundo (20–85 Hz)",
                             checked = dspSettings.subBassEnabled,
                             enabled = dspActive,
                             theme = theme,
@@ -575,12 +578,71 @@ fun DspProcessorView(
                             RotaryKnob3D(
                                 label = "Frec. Sub-Bass",
                                 value = dspSettings.subBassFreqHz,
-                                range = 25f..80f,
+                                range = 20f..85f,
                                 unit = "Hz",
                                 decimals = 0,
                                 theme = theme,
                                 enabled = dspActive && dspSettings.subBassEnabled,
                                 onValueChange = { onSetSubBass(dspSettings.subBassEnabled, dspSettings.subBassBoostDb, it) }
+                            )
+                            RotaryKnob3D(
+                                label = "Pegada (Punch)",
+                                value = dspSettings.bassPunchLevel,
+                                range = 0f..10f,
+                                unit = "",
+                                theme = theme,
+                                enabled = dspActive,
+                                onValueChange = onSetBassPunch
+                            )
+                        }
+                    }
+                }
+
+                // Panel dedicado a Bass Boost Hardware, Subsónico y Etapas de Ganancia
+                GlassStudioCard(
+                    theme = theme,
+                    highlightBorder = dspActive && dspSettings.bassBoostEnabled,
+                    modifier = Modifier.testTag("dsp_bass_hardware_panel")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(
+                            text = "BASS BOOST HARDWARE, SUBSÓNICO Y GANANCIA",
+                            color = theme.silverDetailColor,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Black
+                        )
+                        DspToggleRow(
+                            label = "Bass Boost (Hardware + EQ)",
+                            checked = dspSettings.bassBoostEnabled,
+                            enabled = dspActive,
+                            theme = theme,
+                            onCheckedChange = { onSetBassBoost(it, dspSettings.bassBoostDb, dspSettings.bassBoostFreqHz) }
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceEvenly
+                        ) {
+                            RotaryKnob3D(
+                                label = "Ganancia Bass",
+                                value = dspSettings.bassBoostDb,
+                                range = 0f..24f,
+                                unit = "dB",
+                                theme = theme,
+                                enabled = dspActive && dspSettings.bassBoostEnabled,
+                                onValueChange = { onSetBassBoost(dspSettings.bassBoostEnabled, it, dspSettings.bassBoostFreqHz) }
+                            )
+                            RotaryKnob3D(
+                                label = "Frec. Bass",
+                                value = dspSettings.bassBoostFreqHz,
+                                range = 30f..100f,
+                                unit = "Hz",
+                                decimals = 0,
+                                theme = theme,
+                                enabled = dspActive && dspSettings.bassBoostEnabled,
+                                onValueChange = { onSetBassBoost(dspSettings.bassBoostEnabled, dspSettings.bassBoostDb, it) }
                             )
                         }
 
@@ -593,30 +655,16 @@ fun DspProcessorView(
                             theme = theme,
                             onCheckedChange = { onSetSubsonicFilter(it, dspSettings.subsonicFrequencyHz) }
                         )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceEvenly
-                        ) {
-                            RotaryKnob3D(
-                                label = "Pegada (Punch)",
-                                value = dspSettings.bassPunchLevel,
-                                range = 0f..10f,
-                                unit = "",
-                                theme = theme,
-                                enabled = dspActive,
-                                onValueChange = onSetBassPunch
-                            )
-                            RotaryKnob3D(
-                                label = "Subsónico",
-                                value = dspSettings.subsonicFrequencyHz,
-                                range = 15f..50f,
-                                unit = "Hz",
-                                decimals = 0,
-                                theme = theme,
-                                enabled = dspActive && dspSettings.subsonicEnabled,
-                                onValueChange = { onSetSubsonicFilter(dspSettings.subsonicEnabled, it) }
-                            )
-                        }
+                        DspSliderRow(
+                            label = "Corte Subsónico (Protege conos)",
+                            value = dspSettings.subsonicFrequencyHz,
+                            range = 15f..50f,
+                            unit = "Hz",
+                            decimals = 0,
+                            enabled = dspActive && dspSettings.subsonicEnabled,
+                            theme = theme,
+                            onValueChange = { onSetSubsonicFilter(dspSettings.subsonicEnabled, it) }
+                        )
 
                         HorizontalDivider(color = theme.borderColor)
 
@@ -656,14 +704,18 @@ fun DspProcessorView(
                 }
             }
 
-            // SUB-PESTAÑA 2: DINÁMICA, FILTROS Y CROSSOVER
+            // SUB-PESTAÑA 2: FILTROS Y CROSSOVER (HPF Y LPF EN PANELES SEPARADOS)
             2 -> {
-                GlassStudioCard(theme = theme, highlightBorder = dspActive && (dspSettings.hpfEnabled || dspSettings.lpfEnabled)) {
+                GlassStudioCard(
+                    theme = theme,
+                    highlightBorder = dspActive && dspSettings.hpfEnabled,
+                    modifier = Modifier.testTag("dsp_hpf_panel")
+                ) {
                     Column(
                         modifier = Modifier.padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("CROSSOVER Y FILTROS HPF / LPF", color = theme.silverDetailColor, fontSize = 12.sp, fontWeight = FontWeight.Black)
+                        Text("CROSSOVER PASA ALTOS (HPF)", color = theme.silverDetailColor, fontSize = 12.sp, fontWeight = FontWeight.Black)
 
                         DspToggleRow(
                             label = "Filtro Pasa Altos (HPF)",
@@ -701,8 +753,19 @@ fun DspProcessorView(
                             theme = theme,
                             onValueChange = { onSetFilterHpf(dspSettings.hpfEnabled, dspSettings.hpfFrequencyHz, dspSettings.hpfSlopeDb, it) }
                         )
+                    }
+                }
 
-                        HorizontalDivider(color = theme.borderColor)
+                GlassStudioCard(
+                    theme = theme,
+                    highlightBorder = dspActive && dspSettings.lpfEnabled,
+                    modifier = Modifier.testTag("dsp_lpf_panel")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text("CROSSOVER PASA BAJOS (LPF)", color = theme.silverDetailColor, fontSize = 12.sp, fontWeight = FontWeight.Black)
 
                         DspToggleRow(
                             label = "Filtro Pasa Bajos (LPF)",
@@ -742,13 +805,45 @@ fun DspProcessorView(
                         )
                     }
                 }
+            }
 
-                GlassStudioCard(theme = theme) {
+            // SUB-PESTAÑA 3: PRESETS Y PERFILES LOCALES
+            3 -> {
+                AbQuickComparisonBar(
+                    theme = theme,
+                    slotA = abSlotA,
+                    slotB = abSlotB,
+                    activeSlot = activeAbSlot,
+                    onCaptureSlot = onCaptureAbSlot,
+                    onApplySlot = onApplyAbSlot,
+                    onToggleAb = onToggleAbComparison
+                )
+
+                PresetsAndProfilesTab(
+                    theme = theme,
+                    presets = eqPresets,
+                    activePresetName = equalizerSettings.activePresetName,
+                    customProfiles = customProfiles,
+                    onSelectPreset = onSelectPreset,
+                    onDeletePreset = onDeletePreset,
+                    onSaveSoundProfile = onSaveSoundProfile,
+                    onApplySoundProfile = onApplySoundProfile,
+                    onDeleteSoundProfile = onDeleteSoundProfile
+                )
+            }
+
+            // SUB-PESTAÑA 4: ESTÉREO, LOUDNESS Y REALCE ARMÓNICO (PANELES SEPARADOS)
+            4 -> {
+                GlassStudioCard(
+                    theme = theme,
+                    highlightBorder = dspActive && (dspSettings.loudnessEnabled || dspSettings.stereoWidthPercent > 105f),
+                    modifier = Modifier.testTag("dsp_stereo_stage_panel")
+                ) {
                     Column(
                         modifier = Modifier.padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("ESCENA ESTÉREO, BALANCE Y REALCE", color = theme.silverDetailColor, fontSize = 12.sp, fontWeight = FontWeight.Black)
+                        Text("ESCENA ESTÉREO, BALANCE Y LOUDNESS", color = theme.silverDetailColor, fontSize = 12.sp, fontWeight = FontWeight.Black)
                         DspSliderRow(
                             label = "Balance L / R",
                             value = dspSettings.balancePan,
@@ -769,6 +864,7 @@ fun DspProcessorView(
                             theme = theme,
                             onValueChange = onSetStereoWidth
                         )
+                        HorizontalDivider(color = theme.borderColor)
                         DspToggleRow(
                             label = "Loudness Inteligente",
                             checked = dspSettings.loudnessEnabled,
@@ -785,6 +881,19 @@ fun DspProcessorView(
                             theme = theme,
                             onValueChange = { onSetLoudness(dspSettings.loudnessEnabled, it) }
                         )
+                    }
+                }
+
+                GlassStudioCard(
+                    theme = theme,
+                    highlightBorder = dspActive && (dspSettings.hiResQualityEnabled || dspSettings.presenceEnabled || dspSettings.clarityEnabled || dspSettings.exciterEnabled),
+                    modifier = Modifier.testTag("dsp_harmonic_enhancer_panel")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text("REALCE ARMÓNICO, PRESENCIA Y CLARIDAD", color = theme.silverDetailColor, fontSize = 12.sp, fontWeight = FontWeight.Black)
                         DspToggleRow(
                             label = "Modo Hi-Res Studio (Brillo y Detalle)",
                             checked = dspSettings.hiResQualityEnabled,
@@ -865,15 +974,22 @@ fun DspProcessorView(
                         }
                     }
                 }
+            }
 
-                GlassStudioCard(theme = theme, highlightBorder = dspActive && (dspSettings.compressorEnabled || dspSettings.limiterEnabled)) {
+            // SUB-PESTAÑA 5: DINÁMICA Y LIMITADOR ANTI-CLIPPING (PANELES SEPARADOS)
+            else -> {
+                GlassStudioCard(
+                    theme = theme,
+                    highlightBorder = dspActive && dspSettings.compressorEnabled,
+                    modifier = Modifier.testTag("dsp_compressor_panel")
+                ) {
                     Column(
                         modifier = Modifier.padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("COMPRESOR MBC Y LIMITADOR ANTI-CLIPPING", color = theme.silverDetailColor, fontSize = 12.sp, fontWeight = FontWeight.Black)
+                        Text("COMPRESOR MULTIBANDA (MBC)", color = theme.silverDetailColor, fontSize = 12.sp, fontWeight = FontWeight.Black)
                         DspToggleRow(
-                            label = "Compresor Multibanda (MBC)",
+                            label = "Activar Compresor Multibanda",
                             checked = dspSettings.compressorEnabled,
                             enabled = dspActive,
                             theme = theme,
@@ -925,9 +1041,19 @@ fun DspProcessorView(
                                 onSetCompressorParams(dspSettings.compressorThresholdDb, dspSettings.compressorRatio, dspSettings.compressorAttackMs, it)
                             }
                         )
+                    }
+                }
 
-                        HorizontalDivider(color = theme.borderColor)
-
+                GlassStudioCard(
+                    theme = theme,
+                    highlightBorder = dspActive && dspSettings.limiterEnabled,
+                    modifier = Modifier.testTag("dsp_limiter_panel")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text("LIMITADOR ANTI-CLIPPING Y HEADROOM", color = theme.silverDetailColor, fontSize = 12.sp, fontWeight = FontWeight.Black)
                         DspToggleRow(
                             label = "Limitador Anti-Clipping (Protección)",
                             checked = dspSettings.limiterEnabled,
@@ -944,33 +1070,31 @@ fun DspProcessorView(
                             theme = theme,
                             onValueChange = onSetLimiterCeiling
                         )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            DspReadoutChip(
+                                label = "BASS BOOST",
+                                value = if (dspSettings.bassBoostEnabled) "+%.1f dB".format(dspSettings.bassBoostDb) else "OFF",
+                                theme = theme,
+                                modifier = Modifier.weight(1f)
+                            )
+                            DspReadoutChip(
+                                label = "SUB-BASS",
+                                value = if (dspSettings.subBassEnabled) "+%.1f dB".format(dspSettings.subBassBoostDb) else "OFF",
+                                theme = theme,
+                                modifier = Modifier.weight(1f)
+                            )
+                            DspReadoutChip(
+                                label = "PROTECCIÓN",
+                                value = if (dspSettings.limiterEnabled) "ACTIVA" else "LIBRE",
+                                theme = theme,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
                     }
                 }
-            }
-
-            // SUB-PESTAÑA 3: PRESETS Y PERFILES LOCALES
-            else -> {
-                AbQuickComparisonBar(
-                    theme = theme,
-                    slotA = abSlotA,
-                    slotB = abSlotB,
-                    activeSlot = activeAbSlot,
-                    onCaptureSlot = onCaptureAbSlot,
-                    onApplySlot = onApplyAbSlot,
-                    onToggleAb = onToggleAbComparison
-                )
-
-                PresetsAndProfilesTab(
-                    theme = theme,
-                    presets = eqPresets,
-                    activePresetName = equalizerSettings.activePresetName,
-                    customProfiles = customProfiles,
-                    onSelectPreset = onSelectPreset,
-                    onDeletePreset = onDeletePreset,
-                    onSaveSoundProfile = onSaveSoundProfile,
-                    onApplySoundProfile = onApplySoundProfile,
-                    onDeleteSoundProfile = onDeleteSoundProfile
-                )
             }
         }
         Spacer(modifier = Modifier.height(6.dp))

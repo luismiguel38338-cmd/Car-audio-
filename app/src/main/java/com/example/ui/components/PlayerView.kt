@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -42,12 +43,14 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -82,9 +85,13 @@ fun PlayerView(
     onLaunchMusicApp: () -> Unit,
     onOpenDsp: () -> Unit,
     onOpenVisualizer: () -> Unit,
+    sessionArtwork: Bitmap? = null,
+    sourceAppIcon: Bitmap? = null,
     modifier: Modifier = Modifier
 ) {
     val isSystemActive = externalSession.isPlaying || externalSession.isSystemMusicActive
+    val artworkBitmap = remember(sessionArtwork) { sessionArtwork?.asImageBitmap() }
+    val appIconBitmap = remember(sourceAppIcon) { sourceAppIcon?.asImageBitmap() }
 
     LazyColumn(
         modifier = modifier
@@ -210,14 +217,61 @@ fun PlayerView(
                                     ),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Image(
-                                    painter = painterResource(id = R.drawable.ic_car_audio_pro_logo),
-                                    contentDescription = "Emblema Car Audio DSP Pro",
-                                    contentScale = ContentScale.Crop,
+                                when {
+                                    artworkBitmap != null -> {
+                                        Image(
+                                            bitmap = artworkBitmap,
+                                            contentDescription = externalSession.trackTitle ?: "Carátula de canción",
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .clip(CircleShape)
+                                                .testTag("player_session_artwork_image")
+                                        )
+                                    }
+                                    appIconBitmap != null -> {
+                                        Image(
+                                            bitmap = appIconBitmap,
+                                            contentDescription = externalSession.sourceDisplayName,
+                                            contentScale = ContentScale.Fit,
+                                            modifier = Modifier
+                                                .size(104.dp)
+                                                .clip(RoundedCornerShape(24.dp))
+                                                .testTag("player_source_app_icon")
+                                        )
+                                    }
+                                    else -> {
+                                        Image(
+                                            painter = painterResource(id = R.drawable.ic_car_audio_pro_logo),
+                                            contentDescription = "Emblema Car Audio DSP Pro",
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier
+                                                .size(148.dp)
+                                                .clip(CircleShape)
+                                        )
+                                    }
+                                }
+                            }
+                            if (artworkBitmap != null && appIconBitmap != null) {
+                                Box(
                                     modifier = Modifier
-                                        .size(148.dp)
+                                        .align(Alignment.BottomEnd)
+                                        .padding(14.dp)
+                                        .size(40.dp)
                                         .clip(CircleShape)
-                                )
+                                        .background(theme.backgroundColor.copy(alpha = 0.94f))
+                                        .border(1.2.dp, theme.accentColor, CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Image(
+                                        bitmap = appIconBitmap,
+                                        contentDescription = externalSession.sourceDisplayName,
+                                        contentScale = ContentScale.Fit,
+                                        modifier = Modifier
+                                            .size(26.dp)
+                                            .clip(CircleShape)
+                                    )
+                                }
                             }
                         }
                     }
@@ -239,8 +293,13 @@ fun PlayerView(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = externalSession.artistName
-                                ?: externalSession.sourceDisplayName,
+                            text = buildString {
+                                append(externalSession.artistName ?: externalSession.sourceDisplayName)
+                                if (!externalSession.albumName.isNullOrBlank()) {
+                                    append(" • ")
+                                    append(externalSession.albumName)
+                                }
+                            },
                             color = theme.accentColor,
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -265,7 +324,7 @@ fun PlayerView(
                             fontFamily = FontFamily.Monospace
                         )
 
-                        if (externalSession.trackTitle == null && externalSession.isMetadataRestrictedByPolicy) {
+                        if (artworkBitmap == null && externalSession.isMetadataRestrictedByPolicy) {
                             Surface(
                                 shape = RoundedCornerShape(10.dp),
                                 color = theme.backgroundColor.copy(alpha = 0.88f),
@@ -275,7 +334,7 @@ fun PlayerView(
                                     .padding(top = 4.dp)
                             ) {
                                 Text(
-                                    text = "Android restringe título/carátula de apps externas sin lectura invasiva de notificaciones. Usa los controles estándar abajo para controlar tu reproductor.",
+                                    text = "Android restringe carátulas externas sin lectura de notificaciones; activa 'Estado de transmisión' en Spotify o reproductores compatibles si tu app lo soporta.",
                                     color = theme.textSecondaryColor,
                                     fontSize = 10.5.sp,
                                     lineHeight = 14.5.sp,
@@ -355,6 +414,27 @@ fun PlayerView(
                             Icon(Icons.Default.SkipNext, contentDescription = "Siguiente", tint = theme.silverDetailColor, modifier = Modifier.size(30.dp))
                         }
                     }
+                }
+            }
+        }
+
+        // Panel dedicado para control de volumen multimedia y accesos rápidos de estudio
+        item(key = "player_volume_actions_card") {
+            GlassStudioCard(
+                theme = theme,
+                modifier = Modifier.testTag("player_volume_actions_card")
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = "CONTROL DE VOLUMEN Y ACCESOS",
+                        color = theme.silverDetailColor,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 0.6.sp
+                    )
 
                     // Volumen multimedia STREAM_MUSIC con botones de paso rápido (-10% / +10%)
                     Column(

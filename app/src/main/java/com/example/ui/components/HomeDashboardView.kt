@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -42,11 +43,13 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -91,9 +94,13 @@ fun HomeDashboardView(
     onSelectBassMode: (BassMode) -> Unit,
     onSelectPreset: (EqPresetItem) -> Unit,
     onToggleDspMaster: () -> Unit = {},
+    sessionArtwork: Bitmap? = null,
+    sourceAppIcon: Bitmap? = null,
     modifier: Modifier = Modifier
 ) {
     val isSystemPlaying = externalSession.isPlaying || externalSession.isSystemMusicActive
+    val artworkBitmap = remember(sessionArtwork) { sessionArtwork?.asImageBitmap() }
+    val appIconBitmap = remember(sourceAppIcon) { sourceAppIcon?.asImageBitmap() }
 
     LazyColumn(
         modifier = modifier
@@ -289,12 +296,36 @@ fun HomeDashboardView(
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.GraphicEq,
-                                contentDescription = "Sesión de audio",
-                                tint = if (isSystemPlaying) theme.accentColor else theme.textSecondaryColor,
-                                modifier = Modifier.size(30.dp)
-                            )
+                            when {
+                                artworkBitmap != null -> {
+                                    Image(
+                                        bitmap = artworkBitmap,
+                                        contentDescription = externalSession.trackTitle ?: "Carátula de canción",
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .testTag("home_session_artwork_image")
+                                    )
+                                }
+                                appIconBitmap != null -> {
+                                    Image(
+                                        bitmap = appIconBitmap,
+                                        contentDescription = externalSession.sourceDisplayName,
+                                        contentScale = ContentScale.Fit,
+                                        modifier = Modifier
+                                            .size(40.dp)
+                                            .clip(RoundedCornerShape(10.dp))
+                                    )
+                                }
+                                else -> {
+                                    Icon(
+                                        imageVector = Icons.Default.GraphicEq,
+                                        contentDescription = "Sesión de audio",
+                                        tint = if (isSystemPlaying) theme.accentColor else theme.textSecondaryColor,
+                                        modifier = Modifier.size(30.dp)
+                                    )
+                                }
+                            }
                         }
 
                         Column(modifier = Modifier.weight(1f)) {

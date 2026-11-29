@@ -1,11 +1,14 @@
 package com.example
 
+import android.graphics.Bitmap
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import com.example.model.AppSection
 import com.example.model.AppUpdateCheckState
@@ -68,6 +71,7 @@ class CarAudioProUiRenderTest {
         )
         val output = OutputDeviceStatus("BT Auto", OutputKind.BLUETOOTH)
 
+        val testArtwork = Bitmap.createBitmap(48, 48, Bitmap.Config.ARGB_8888)
         var splashEntered = false
         val screenStep = mutableIntStateOf(0)
 
@@ -112,7 +116,8 @@ class CarAudioProUiRenderTest {
                         onVolumeChange = {},
                         onLaunchMusicApp = {},
                         onOpenDsp = {},
-                        onOpenVisualizer = {}
+                        onOpenVisualizer = {},
+                        sessionArtwork = testArtwork
                     )
                     2 -> DspProcessorView(
                         theme = theme,
@@ -244,18 +249,35 @@ class CarAudioProUiRenderTest {
                 composeTestRule.onNodeWithTag("home_dsp_power_pill").assertIsDisplayed()
             }
             if (idx == 1) {
+                composeTestRule.onNodeWithTag("player_session_artwork_image").assertIsDisplayed()
+                composeTestRule.onNodeWithTag("music_player_view")
+                    .performScrollToNode(hasTestTag("player_volume_actions_card"))
                 composeTestRule.onNodeWithTag("player_volume_down_button").performScrollTo().assertIsDisplayed()
                 composeTestRule.onNodeWithTag("player_volume_up_button").performScrollTo().assertIsDisplayed()
             }
             if (idx == 2) {
                 composeTestRule.onNodeWithTag("dsp_quick_flat_button").assertIsDisplayed()
-                // Switch across all 4 DSP sub-tabs inside Procesador DSP
-                for (subIdx in 0..3) {
-                    composeTestRule.onNodeWithTag("dsp_subtab_$subIdx").performClick()
+                // Switch across all 6 DSP sub-tabs inside Procesador DSP
+                for (subIdx in 0..5) {
+                    composeTestRule.onNodeWithTag("dsp_subtab_$subIdx").performScrollTo().performClick()
                     composeTestRule.waitForIdle()
-                    if (subIdx == 2) {
-                        composeTestRule.onNodeWithTag("hpf_slope_24").assertExists()
-                        composeTestRule.onNodeWithTag("lpf_slope_48").assertExists()
+                    when (subIdx) {
+                        1 -> {
+                            composeTestRule.onNodeWithTag("dsp_max_subbass_button").assertExists()
+                            composeTestRule.onNodeWithTag("dsp_subwoofer_panel").assertExists()
+                        }
+                        2 -> {
+                            composeTestRule.onNodeWithTag("hpf_slope_24").assertExists()
+                            composeTestRule.onNodeWithTag("lpf_slope_48").assertExists()
+                        }
+                        4 -> {
+                            composeTestRule.onNodeWithTag("dsp_stereo_stage_panel").assertExists()
+                            composeTestRule.onNodeWithTag("dsp_harmonic_enhancer_panel").assertExists()
+                        }
+                        5 -> {
+                            composeTestRule.onNodeWithTag("dsp_compressor_panel").assertExists()
+                            composeTestRule.onNodeWithTag("dsp_limiter_panel").assertExists()
+                        }
                     }
                 }
             }

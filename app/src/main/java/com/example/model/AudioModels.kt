@@ -60,29 +60,29 @@ enum class BassMode(
 ) {
     NORMAL(
         label = "Normal",
-        description = "Graves balanceados y limpios para bocinas de cabina",
-        defaultBoostDb = 3.0f,
-        defaultCenterHz = 52f,
-        defaultSubBassDb = 2.0f,
-        defaultPunch = 1.5f,
+        description = "Graves balanceados y firmes para uso diario en cabina",
+        defaultBoostDb = 5.0f,
+        defaultCenterHz = 50f,
+        defaultSubBassDb = 4.0f,
+        defaultPunch = 2.5f,
         forceLimiter = false
     ),
     POWERFUL(
         label = "Potente",
-        description = "Pegada reforzada en sub-bajos con buena definición vocal",
-        defaultBoostDb = 7.5f,
-        defaultCenterHz = 46f,
-        defaultSubBassDb = 5.0f,
-        defaultPunch = 4.5f,
+        description = "Graves profundos con pegada marcada y definición vocal limpia",
+        defaultBoostDb = 11.0f,
+        defaultCenterHz = 44f,
+        defaultSubBassDb = 8.5f,
+        defaultPunch = 6.0f,
         forceLimiter = true
     ),
     EXTREME(
         label = "Extremo",
-        description = "Máxima presión sonora con limitador anti-saturación activo",
-        defaultBoostDb = 11.5f,
-        defaultCenterHz = 40f,
-        defaultSubBassDb = 8.5f,
-        defaultPunch = 7.5f,
+        description = "Máxima excursión sub-grave 25-50 Hz con limitador anti-saturación",
+        defaultBoostDb = 16.5f,
+        defaultCenterHz = 36f,
+        defaultSubBassDb = 14.0f,
+        defaultPunch = 9.0f,
         forceLimiter = true
     )
 }
@@ -187,7 +187,7 @@ data class DspSettings(
     val sampleRate: Int = 48000,
 
     // Frequency Filters & Crossover
-    val hpfFrequencyHz: Float = 24f,
+    val hpfFrequencyHz: Float = 20f,
     val hpfSlopeDb: Int = 24,
     val hpfEnabled: Boolean = true,
     val hpfQ: Float = 0.707f,
@@ -197,19 +197,19 @@ data class DspSettings(
     val lpfEnabled: Boolean = false,
     val lpfQ: Float = 0.707f,
 
-    val subsonicFrequencyHz: Float = 26f,
+    val subsonicFrequencyHz: Float = 22f,
     val subsonicEnabled: Boolean = true,
     val subsonicFilterActive: Boolean = false,
 
     // Bass Boost & Sub-Bass
     val bassBoostEnabled: Boolean = true,
-    val bassBoostDb: Float = 3.0f,
-    val bassBoostFreqHz: Float = 48f,
+    val bassBoostDb: Float = 5.0f,
+    val bassBoostFreqHz: Float = 46f,
 
-    val subBassEnabled: Boolean = false,
-    val subBassBoostDb: Float = 3.0f,
+    val subBassEnabled: Boolean = true,
+    val subBassBoostDb: Float = 4.5f,
     val subBassFreqHz: Float = 35f,
-    val bassPunchLevel: Float = 0.0f,
+    val bassPunchLevel: Float = 2.5f,
 
     val loudnessEnabled: Boolean = false,
     val loudnessGainDb: Float = 3.5f,

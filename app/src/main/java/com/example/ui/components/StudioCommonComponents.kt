@@ -1,6 +1,8 @@
 package com.example.ui.components
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -38,7 +40,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.runtime.remember
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,6 +64,8 @@ fun MiniPlayerBar(
     onOpenPlayer: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onNextTrack: () -> Unit,
+    sessionArtwork: Bitmap? = null,
+    sourceAppIcon: Bitmap? = null,
     modifier: Modifier = Modifier
 ) {
     val isPlaying = externalSession.isPlaying || externalSession.isSystemMusicActive
@@ -94,6 +101,8 @@ fun MiniPlayerBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                val artworkImage = remember(sessionArtwork) { sessionArtwork?.asImageBitmap() }
+                val sourceIconImage = remember(sourceAppIcon) { sourceAppIcon?.asImageBitmap() }
                 Box(
                     modifier = Modifier
                         .size(42.dp)
@@ -102,12 +111,34 @@ fun MiniPlayerBar(
                         .border(1.dp, theme.primaryColor.copy(alpha = 0.55f), RoundedCornerShape(10.dp)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.GraphicEq,
-                        contentDescription = "Sesión de audio activa",
-                        tint = theme.accentColor,
-                        modifier = Modifier.size(22.dp)
-                    )
+                    when {
+                        artworkImage != null -> {
+                            Image(
+                                bitmap = artworkImage,
+                                contentDescription = externalSession.trackTitle ?: "Carátula de canción",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.matchParentSize()
+                            )
+                        }
+                        sourceIconImage != null -> {
+                            Image(
+                                bitmap = sourceIconImage,
+                                contentDescription = externalSession.sourceDisplayName,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier
+                                    .size(30.dp)
+                                    .clip(RoundedCornerShape(7.dp))
+                            )
+                        }
+                        else -> {
+                            Icon(
+                                imageVector = Icons.Default.GraphicEq,
+                                contentDescription = "Sesión de audio activa",
+                                tint = theme.accentColor,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -120,7 +151,8 @@ fun MiniPlayerBar(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "${outputDeviceStatus.label} • $activePresetName",
+                        text = externalSession.artistName
+                            ?: "${outputDeviceStatus.label} • $activePresetName",
                         color = theme.textSecondaryColor,
                         fontSize = 11.sp,
                         maxLines = 1,

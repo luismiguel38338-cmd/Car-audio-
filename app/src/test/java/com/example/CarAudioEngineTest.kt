@@ -2,10 +2,13 @@ package com.example
 
 import android.app.Application
 import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
 import androidx.test.core.app.ApplicationProvider
 import com.example.audio.CarAudioEngine
 import com.example.model.AbSlot
 import com.example.model.AppSection
+import com.example.model.BassMode
 import com.example.model.CarAudioThemeType
 import com.example.model.DspSettings
 import com.example.model.EqualizerSettings
@@ -172,6 +175,8 @@ class CarAudioEngineTest {
             bassBoostEnabled = true,
             bassBoostDb = 10f,
             bassBoostFreqHz = 50f,
+            subBassEnabled = false,
+            bassPunchLevel = 0f,
             hpfEnabled = false,
             lpfEnabled = false
         )
@@ -355,5 +360,56 @@ class CarAudioEngineTest {
 
         vmReloaded.resetEqualizerFlat()
         assertTrue(vmReloaded.equalizerSettings.value.parametricBands.all { it.gainDb == 0f })
+    }
+
+    @Test
+    fun `metadata broadcast updates track artist album and inline artwork bitmap without fabricating`() {
+        val engine = CarAudioEngine(app)
+        val art = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
+        val intent = Intent("com.android.music.metachanged").apply {
+            putExtra("track", "Subwoofer Test Mix")
+            putExtra("artist", "Car Audio Studio")
+            putExtra("album", "SPL Session 2026")
+            putExtra("playing", true)
+            putExtra("artwork", art)
+        }
+
+        engine.handleMetadataBroadcastIntent(intent)
+        val ext = engine.externalSessionState
+        assertEquals("Subwoofer Test Mix", ext.trackTitle)
+        assertEquals("Car Audio Studio", ext.artistName)
+        assertEquals("SPL Session 2026", ext.albumName)
+        assertTrue(ext.hasArtwork)
+        assertNotNull(engine.sessionArtworkBitmap)
+
+        engine.release()
+    }
+
+    @Test
+    fun `extreme bass mode and sub bass produce deep low end boost between 25Hz and 63Hz`() {
+        val flatEq = EqualizerSettings(isEnabled = false, bands10 = List(10) { 0f }, bands31 = List(31) { 0f })
+        val extremeDsp = DspSettings(
+            dspMasterEnabled = true,
+            bassGainDb = 4.0f,
+            midGainDb = 0f,
+            trebleGainDb = 0f,
+            bassBoostEnabled = true,
+            bassBoostDb = BassMode.EXTREME.defaultBoostDb,
+            bassBoostFreqHz = BassMode.EXTREME.defaultCenterHz,
+            subBassEnabled = true,
+            subBassBoostDb = BassMode.EXTREME.defaultSubBassDb,
+            subBassFreqHz = 32f,
+            bassPunchLevel = BassMode.EXTREME.defaultPunch,
+            hpfEnabled = false,
+            lpfEnabled = false
+        )
+
+        val gain31Hz = CarAudioEngine.computeEffectiveBandGainDb(31, extremeDsp, flatEq, includeBassBoostInCurve = true)
+        val gain50Hz = CarAudioEngine.computeEffectiveBandGainDb(50, extremeDsp, flatEq, includeBassBoostInCurve = true)
+        val gain2kHz = CarAudioEngine.computeEffectiveBandGainDb(2000, extremeDsp, flatEq, includeBassBoostInCurve = true)
+
+        assertTrue("31Hz deep sub-bass expected > 12 dB, got $gain31Hz", gain31Hz > 12.0f)
+        assertTrue("50Hz bass expected > 11 dB, got $gain50Hz", gain50Hz > 11.0f)
+        assertEquals(0f, gain2kHz, 0.25f)
     }
 }

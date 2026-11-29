@@ -183,6 +183,8 @@ fun CarAudioAppRoot(
     val outputDeviceStatus by viewModel.outputDeviceStatus.collectAsStateWithLifecycle()
     val latestBannerAlert by viewModel.latestBannerAlert.collectAsStateWithLifecycle()
     val externalSession by viewModel.externalSessionState.collectAsStateWithLifecycle()
+    val sessionArtwork by viewModel.sessionArtwork.collectAsStateWithLifecycle()
+    val sourceAppIcon by viewModel.sourceAppIcon.collectAsStateWithLifecycle()
     val isAnyAudioPlaying by viewModel.isAnyAudioPlaying.collectAsStateWithLifecycle()
 
     var lastObservedNavRoute by remember { mutableStateOf<String?>(null) }
@@ -468,7 +470,9 @@ fun CarAudioAppRoot(
                                     theme = currentTheme,
                                     onOpenPlayer = { navigateToSection(AppSection.PLAYER) },
                                     onTogglePlayPause = { viewModel.toggleSystemPlayPause() },
-                                    onNextTrack = { viewModel.nextSystemTrack() }
+                                    onNextTrack = { viewModel.nextSystemTrack() },
+                                    sessionArtwork = sessionArtwork,
+                                    sourceAppIcon = sourceAppIcon
                                 )
                             }
                             Box(
@@ -668,7 +672,9 @@ fun CarAudioAppRoot(
                                         onLaunchMusicApp = { viewModel.launchDeviceMusicApp() },
                                         onSelectBassMode = { viewModel.setBassMode(it) },
                                         onSelectPreset = { viewModel.selectPreset(it) },
-                                        onToggleDspMaster = { viewModel.toggleDspMaster() }
+                                        onToggleDspMaster = { viewModel.toggleDspMaster() },
+                                        sessionArtwork = sessionArtwork,
+                                        sourceAppIcon = sourceAppIcon
                                     )
                                 }
 
@@ -697,7 +703,9 @@ fun CarAudioAppRoot(
                                         onVolumeChange = { viewModel.setVolume(it) },
                                         onLaunchMusicApp = { viewModel.launchDeviceMusicApp() },
                                         onOpenDsp = { navigateToSection(AppSection.DSP) },
-                                        onOpenVisualizer = { navigateToSection(AppSection.VISUALIZER) }
+                                        onOpenVisualizer = { navigateToSection(AppSection.VISUALIZER) },
+                                        sessionArtwork = sessionArtwork,
+                                        sourceAppIcon = sourceAppIcon
                                     )
                                 }
 

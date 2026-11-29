@@ -2,8 +2,16 @@ package com.example.audio
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.BroadcastReceiver
+import android.content.ContentUris
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.drawable.BitmapDrawable
 import android.media.AudioAttributes
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
@@ -11,6 +19,7 @@ import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioPlaybackConfiguration
 import android.media.AudioRecord
+import android.media.MediaMetadataRetriever
 import android.media.MediaRecorder
 import android.media.audiofx.AudioEffect
 import android.media.audiofx.BassBoost
@@ -18,6 +27,7 @@ import android.media.audiofx.DynamicsProcessing
 import android.media.audiofx.Equalizer
 import android.media.audiofx.LoudnessEnhancer
 import android.media.audiofx.Visualizer
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -136,6 +146,17 @@ class CarAudioEngine(private val context: Context) {
         private set
     @Volatile var externalSessionState: ExternalSessionState = ExternalSessionState()
         private set
+    @Volatile var sessionArtworkBitmap: Bitmap? = null
+        private set
+    @Volatile var sourceAppIconBitmap: Bitmap? = null
+        private set
+    @Volatile private var lastBroadcastTitle: String? = null
+    @Volatile private var lastBroadcastArtist: String? = null
+    @Volatile private var lastBroadcastAlbum: String? = null
+    @Volatile private var lastBroadcastPackage: String? = null
+    @Volatile private var lastBroadcastPlaying: Boolean? = null
+    @Volatile private var lastArtworkKey: String? = null
+    @Volatile private var lastIconPackage: String? = null
     var onPlaybackStateChangedListener: (() -> Unit)? = null
 
     @Volatile var volumeFactor: Float = 0.75f
@@ -185,6 +206,14 @@ class CarAudioEngine(private val context: Context) {
         }
     } else null
 
+    private val metadataBroadcastReceiver = object : BroadcastReceiver() {
+        override fun onReceive(ctx: Context?, intent: Intent?) {
+            if (intent != null) {
+                handleMetadataBroadcastIntent(intent)
+            }
+        }
+    }
+
     init {
         volumeFactor = getSystemMusicVolumeFraction()
         refreshOutputDeviceStatus()
@@ -199,6 +228,7 @@ class CarAudioEngine(private val context: Context) {
                 }
             } catch (_: Throwable) {}
         }
+        registerMetadataBroadcasts()
     }
 
     companion object {
@@ -301,25 +331,25 @@ class CarAudioEngine(private val context: Context) {
             if (abs(dsp.trebleGainDb) > 0.05f) gainDb += (dsp.trebleGainDb * trebleWeight).toFloat()
 
             // Bass Boost (integrated cleanly when DynamicsProcessing owns low-end)
-            if (includeBassBoostInCurve && dsp.bassBoostEnabled && dsp.bassBoostDb > 0.1f && freqHz <= 180) {
+            if (includeBassBoostInCurve && dsp.bassBoostEnabled && dsp.bassBoostDb > 0.1f && freqHz <= 200) {
                 val fcBoost = dsp.bassBoostFreqHz.coerceIn(30f, 100f).toDouble()
                 val octDist = abs(log10(fDouble / fcBoost)) / log10(2.0)
-                val w = exp(-0.5 * (octDist / 0.85).pow(2.0)).toFloat()
-                gainDb += dsp.bassBoostDb * 0.45f * w
+                val w = exp(-0.5 * (octDist / 0.95).pow(2.0)).toFloat()
+                gainDb += dsp.bassBoostDb * 0.82f * w
             }
 
-            // Sub-Bass Extension
-            if (dsp.subBassEnabled && dsp.subBassBoostDb > 0.1f && freqHz <= 110) {
+            // Sub-Bass Extension (deep 20-85 Hz excursion)
+            if (dsp.subBassEnabled && dsp.subBassBoostDb > 0.1f && freqHz <= 125) {
                 val distOct = abs(log10(fDouble / dsp.subBassFreqHz.coerceIn(20f, 85f).toDouble())) / log10(2.0)
-                val w = exp(-0.5 * (distOct / 0.55).pow(2.0)).toFloat()
-                gainDb += dsp.subBassBoostDb * 0.65f * w
+                val w = exp(-0.5 * (distOct / 0.65).pow(2.0)).toFloat()
+                gainDb += dsp.subBassBoostDb * 0.95f * w
             }
 
-            // Punch (63-85Hz chest impact)
-            if (dsp.bassPunchLevel > 0.1f && freqHz in 40..160) {
-                val punchOct = abs(log10(fDouble / 72.0)) / log10(2.0)
-                val w = exp(-0.5 * (punchOct / 0.48).pow(2.0)).toFloat()
-                gainDb += dsp.bassPunchLevel * 0.55f * w
+            // Punch (63-95Hz chest impact)
+            if (dsp.bassPunchLevel > 0.1f && freqHz in 35..170) {
+                val punchOct = abs(log10(fDouble / 68.0)) / log10(2.0)
+                val w = exp(-0.5 * (punchOct / 0.52).pow(2.0)).toFloat()
+                gainDb += dsp.bassPunchLevel * 0.80f * w
             }
 
             // Loudness Contour
@@ -388,7 +418,7 @@ class CarAudioEngine(private val context: Context) {
                 gainDb += attenDb.coerceIn(-24f, 0f)
             }
 
-            return gainDb.coerceIn(-18f, 15f)
+            return gainDb.coerceIn(-18f, 20f)
         }
 
         fun resolveAntiDoubleProcessingPlan(
@@ -410,6 +440,222 @@ class CarAudioEngine(private val context: Context) {
                 virtualizerActive = hasVirtualizer,
                 antiDoubleProcessingSafe = !(dpActive && (fallbackEqActive || fallbackBassActive))
             )
+        }
+    }
+
+    private fun registerMetadataBroadcasts() {
+        try {
+            val filter = IntentFilter().apply {
+                addAction("com.android.music.metachanged")
+                addAction("com.android.music.playstatechanged")
+                addAction("com.android.music.playbackcomplete")
+                addAction("com.spotify.music.metadatachanged")
+                addAction("com.spotify.music.playbackstatechanged")
+                addAction("com.samsung.music.metachanged")
+                addAction("com.sec.android.app.music.metachanged")
+                addAction("com.miui.player.metachanged")
+                addAction("com.htc.music.metachanged")
+                addAction("com.amazon.mp3.metachanged")
+                addAction("fm.last.android.metachanged")
+                addAction("com.adam.aslfms.notify.playstatechanged")
+            }
+            ContextCompat.registerReceiver(
+                context,
+                metadataBroadcastReceiver,
+                filter,
+                ContextCompat.RECEIVER_EXPORTED
+            )
+        } catch (_: Throwable) {}
+    }
+
+    fun handleMetadataBroadcastIntent(intent: Intent) {
+        val action = intent.action.orEmpty()
+        val track = intent.getStringExtra("track")?.takeIf { it.isNotBlank() }
+            ?: intent.getStringExtra("title")?.takeIf { it.isNotBlank() }
+        val artist = intent.getStringExtra("artist")?.takeIf { it.isNotBlank() }
+        val album = intent.getStringExtra("album")?.takeIf { it.isNotBlank() }
+        val pkg = intent.getStringExtra("package")?.takeIf { it.isNotBlank() }
+            ?: intent.getStringExtra("app_package")?.takeIf { it.isNotBlank() }
+            ?: inferPackageFromBroadcastAction(action)
+        if (pkg != null) {
+            lastBroadcastPackage = pkg
+        }
+
+        if (action.endsWith("playbackcomplete")) {
+            lastBroadcastPlaying = false
+        } else if (intent.hasExtra("playing")) {
+            lastBroadcastPlaying = intent.getBooleanExtra("playing", false)
+        } else if (track != null) {
+            lastBroadcastPlaying = true
+        }
+
+        if (track != null) lastBroadcastTitle = track
+        if (artist != null) lastBroadcastArtist = artist
+        if (album != null) lastBroadcastAlbum = album
+
+        val inlineBitmap = extractParcelableBitmap(intent)
+        if (inlineBitmap != null) {
+            sessionArtworkBitmap = scaleBitmapIfNeeded(inlineBitmap, 512)
+            lastArtworkKey = "${track.orEmpty()}_${album.orEmpty()}_inline"
+        } else {
+            val uriCandidate = extractArtworkUriString(intent)
+            val albumId = when {
+                intent.hasExtra("albumId") -> intent.getLongExtra("albumId", -1L)
+                intent.hasExtra("album_id") -> intent.getLongExtra("album_id", -1L)
+                else -> -1L
+            }
+            val songUriCandidate = intent.getStringExtra("uri")?.takeIf { it.isNotBlank() }
+                ?: intent.getStringExtra("data")?.takeIf { it.isNotBlank() }
+
+            val newKey = uriCandidate ?: songUriCandidate ?: albumId.takeIf { it > 0L }?.toString()
+            if (newKey != null && newKey != lastArtworkKey) {
+                lastArtworkKey = newKey
+                scope.launch(Dispatchers.IO) {
+                    val decoded = decodeArtworkSafely(uriCandidate, albumId, songUriCandidate)
+                    if (decoded != null) {
+                        sessionArtworkBitmap = decoded
+                        refreshActivePlaybackSession()
+                    }
+                }
+            }
+        }
+        refreshActivePlaybackSession()
+    }
+
+    private fun inferPackageFromBroadcastAction(action: String): String? = when {
+        action.startsWith("com.spotify.music") -> "com.spotify.music"
+        action.startsWith("com.samsung.music") -> "com.samsung.android.app.music"
+        action.startsWith("com.sec.android.app.music") -> "com.sec.android.app.music"
+        action.startsWith("com.miui.player") -> "com.miui.player"
+        else -> null
+    }
+
+    @Suppress("DEPRECATION")
+    private fun extractParcelableBitmap(intent: Intent): Bitmap? {
+        val keys = listOf(
+            "artwork",
+            "cover",
+            "albumArt",
+            "album_art",
+            "android.media.metadata.ALBUM_ART",
+            "android.media.metadata.ART"
+        )
+        for (key in keys) {
+            val bmp = try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    intent.getParcelableExtra(key, Bitmap::class.java)
+                } else {
+                    intent.getParcelableExtra<Bitmap>(key)
+                }
+            } catch (_: Throwable) {
+                null
+            }
+            if (bmp != null && !bmp.isRecycled) return bmp
+        }
+        return null
+    }
+
+    private fun extractArtworkUriString(intent: Intent): String? {
+        val keys = listOf(
+            "artworkUri",
+            "artwork_uri",
+            "cover_uri",
+            "album_art_uri",
+            "android.media.metadata.ALBUM_ART_URI",
+            "android.media.metadata.ART_URI"
+        )
+        for (key in keys) {
+            val str = intent.getStringExtra(key)?.takeIf { it.isNotBlank() }
+            if (str != null) return str
+            val uri = try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    intent.getParcelableExtra(key, Uri::class.java)
+                } else {
+                    @Suppress("DEPRECATION")
+                    intent.getParcelableExtra<Uri>(key)
+                }
+            } catch (_: Throwable) {
+                null
+            }
+            if (uri != null) return uri.toString()
+        }
+        return null
+    }
+
+    private fun decodeArtworkSafely(uriStr: String?, albumId: Long, songUriStr: String?): Bitmap? {
+        if (!uriStr.isNullOrBlank()) {
+            try {
+                val uri = Uri.parse(uriStr)
+                if (uri.scheme == "content" || uri.scheme == "android.resource") {
+                    context.contentResolver.openInputStream(uri)?.use { stream ->
+                        BitmapFactory.decodeStream(stream)?.let { return scaleBitmapIfNeeded(it, 512) }
+                    }
+                }
+            } catch (_: Throwable) {}
+        }
+
+        if (albumId > 0L) {
+            try {
+                val artUri = ContentUris.withAppendedId(
+                    Uri.parse("content://media/external/audio/albumart"),
+                    albumId
+                )
+                context.contentResolver.openInputStream(artUri)?.use { stream ->
+                    BitmapFactory.decodeStream(stream)?.let { return scaleBitmapIfNeeded(it, 512) }
+                }
+            } catch (_: Throwable) {}
+        }
+
+        if (!songUriStr.isNullOrBlank() && songUriStr.startsWith("content://")) {
+            val mmr = MediaMetadataRetriever()
+            try {
+                mmr.setDataSource(context, Uri.parse(songUriStr))
+                mmr.embeddedPicture?.let { bytes ->
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.let {
+                        return scaleBitmapIfNeeded(it, 512)
+                    }
+                }
+            } catch (_: Throwable) {
+            } finally {
+                try {
+                    mmr.release()
+                } catch (_: Throwable) {}
+            }
+        }
+        return null
+    }
+
+    private fun scaleBitmapIfNeeded(source: Bitmap, maxDim: Int): Bitmap {
+        val w = source.width
+        val h = source.height
+        if (w <= maxDim && h <= maxDim) return source
+        val ratio = maxDim.toFloat() / maxOf(w, h).coerceAtLeast(1).toFloat()
+        val targetW = (w * ratio).toInt().coerceAtLeast(1)
+        val targetH = (h * ratio).toInt().coerceAtLeast(1)
+        return Bitmap.createScaledBitmap(source, targetW, targetH, true)
+    }
+
+    private fun resolveAppIconBitmap(packageName: String?): Bitmap? {
+        if (packageName.isNullOrBlank()) return sourceAppIconBitmap
+        if (packageName == lastIconPackage && sourceAppIconBitmap != null) return sourceAppIconBitmap
+        return try {
+            val drawable = context.packageManager.getApplicationIcon(packageName)
+            val bmp = if (drawable is BitmapDrawable && drawable.bitmap != null) {
+                scaleBitmapIfNeeded(drawable.bitmap, 128)
+            } else {
+                val w = drawable.intrinsicWidth.coerceIn(48, 128)
+                val h = drawable.intrinsicHeight.coerceIn(48, 128)
+                Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { canvasBmp ->
+                    val canvas = Canvas(canvasBmp)
+                    drawable.setBounds(0, 0, w, h)
+                    drawable.draw(canvas)
+                }
+            }
+            lastIconPackage = packageName
+            sourceAppIconBitmap = bmp
+            bmp
+        } catch (_: Throwable) {
+            null
         }
     }
 
@@ -442,22 +688,24 @@ class CarAudioEngine(private val context: Context) {
         } else emptyList()
 
         val systemMusicActive = runCatching { audioManager.isMusicActive }.getOrDefault(false)
-        val playingNow = systemMusicActive || mediaConfigs.isNotEmpty()
+        val playingNow = systemMusicActive || mediaConfigs.isNotEmpty() || (lastBroadcastPlaying == true)
         isPlaying = playingNow
 
-        val pkg = lastActiveSessionPackage?.takeIf { it.isNotBlank() }
+        val pkg = (lastActiveSessionPackage ?: lastBroadcastPackage)?.takeIf { it.isNotBlank() }
+        resolveAppIconBitmap(pkg)
+        val hasRealArtwork = sessionArtworkBitmap != null
         externalSessionState = ExternalSessionState(
             audioSessionId = if (externalAudioSessionId > 0) externalAudioSessionId else activeAudioSessionId.coerceAtLeast(0),
             sourcePackageName = pkg,
             sourceAppLabel = resolveAppLabel(pkg),
             isSystemMusicActive = systemMusicActive,
             isPlaying = playingNow,
-            trackTitle = null,
-            artistName = null,
-            albumName = null,
-            hasArtwork = false,
+            trackTitle = lastBroadcastTitle,
+            artistName = lastBroadcastArtist,
+            albumName = lastBroadcastAlbum,
+            hasArtwork = hasRealArtwork,
             activeStreamsCount = mediaConfigs.size,
-            isMetadataRestrictedByPolicy = true
+            isMetadataRestrictedByPolicy = !hasRealArtwork && lastBroadcastTitle == null
         )
 
         if (playingNow && isVisualizerUiActive) {
@@ -970,8 +1218,8 @@ class CarAudioEngine(private val context: Context) {
                     dp.setPostEqAllChannelsTo(postEq)
 
                     val rawInputGain = if (dsp.dspMasterEnabled) (dsp.preampDb + dsp.masterGainDb) else 0f
-                    val compensatedInputGain = if (dsp.dspMasterEnabled && dsp.limiterEnabled && (rawInputGain + maxEqBoost) > 16f) {
-                        val trim = ((rawInputGain + maxEqBoost) - 16f).coerceAtMost(8f)
+                    val compensatedInputGain = if (dsp.dspMasterEnabled && dsp.limiterEnabled && (rawInputGain + maxEqBoost) > 22f) {
+                        val trim = ((rawInputGain + maxEqBoost) - 22f).coerceAtMost(4.5f)
                         (rawInputGain - trim).coerceIn(-30f, 18f)
                     } else {
                         rawInputGain.coerceIn(-30f, 20f)
@@ -1010,7 +1258,7 @@ class CarAudioEngine(private val context: Context) {
                             noiseGateThreshold = -90f
                             expanderRatio = 1f
                             preGain = 0f
-                            postGain = if (compOn) 1.0f else 0f
+                            postGain = if (compOn) 1.5f else 0f
                         }
                     }
                     dp.setMbcAllChannelsTo(mbc)
@@ -1429,6 +1677,9 @@ class CarAudioEngine(private val context: Context) {
     fun release() {
         stopMicRta()
         releaseAudioFx()
+        try {
+            context.unregisterReceiver(metadataBroadcastReceiver)
+        } catch (_: Throwable) {}
         try {
             audioManager.unregisterAudioDeviceCallback(audioDeviceCallback)
         } catch (_: Throwable) {}
