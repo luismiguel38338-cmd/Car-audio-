@@ -1,3 +1,8 @@
+> **DOCUMENTO HISTÓRICO — NO ES EL CHANGELOG VIGENTE.**
+> Este archivo cubre únicamente la versión **6.0.0**. El changelog actual es
+> [`RELEASE_NOTES.md`](RELEASE_NOTES.md), que empieza por la versión **6.7.0**.
+> Se conserva para no perder el historial de la fase 6.0.
+
 # Registro de Cambios — Car Audio DSP Pro v6.0
 
 Todas las modificaciones conservan al 100% las pantallas, servicios, controles, configuraciones y estética roja/negra ("Todo Rojo") existentes.

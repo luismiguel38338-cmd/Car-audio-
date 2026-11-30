@@ -1,0 +1,185 @@
+name: Build, Test & APK Release
+
+on:
+  push:
+    branches: [ "main", "master", "v6.0", "v6.5" ]
+    tags:
+      - "v*"
+  pull_request:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+    inputs:
+      create_release:
+        description: "Crear GitHub Release al finalizar"
+        required: false
+        default: false
+        type: boolean
+      release_tag:
+        description: "Etiqueta de Release (opcional, ej. v6.5.0)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-package:
+    name: Tests + APK Release + SHA256
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Read Version from app/build.gradle.kts
+        id: version
+        run: |
+          VERSION_NAME=$(grep -E 'versionName\s*=' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
+          VERSION_CODE=$(grep -E 'versionCode\s*=' app/build.gradle.kts | head -n1 | sed -E 's/[^0-9]*([0-9]+).*/\1/')
+          echo "name=${VERSION_NAME:-6.5.0}" >> "$GITHUB_OUTPUT"
+          echo "code=${VERSION_CODE:-65000}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: "temurin"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Accept Android SDK Licenses
+        run: yes | sdkmanager --licenses || true
+
+      - name: Install Required Android SDK Platform (36.1)
+        run: |
+          set -e
+          # app/build.gradle.kts compila con:
+          #   compileSdk { version = release(36) { minorApiLevel = 1 } }
+          # Eso exige la plataforma "platforms;android-36.1", que no viene
+          # preinstalada en el runner. Sin ella el build falla al resolver el SDK.
+          sdkmanager --install "platforms;android-36.1" "build-tools;36.0.0"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          sdkmanager --list_installed | grep -E "platforms;android-36|build-tools;36" || true
+
+      - name: Configure Debug Keystore
+        run: |
+          if [ -f debug.keystore.base64 ] && [ ! -f debug.keystore ]; then
+            base64 -d debug.keystore.base64 > debug.keystore
+          fi
+          chmod +x gradlew
+
+      - name: Verify Sources Before Building
+        run: |
+          set -e
+          echo "Paquete esperado: com.caraudiodsp"
+          if grep -rn "com\.example" --include="*.kt" --include="*.xml" --include="*.pro" app/src; then
+            echo "::error::Quedan referencias al paquete antiguo com.example"
+            exit 1
+          fi
+          for spec in \
+            "app/src/main/java/com/caraudiodsp/MainActivity.kt" \
+            "app/src/main/AndroidManifest.xml" \
+            "app/src/main/res/values/themes.xml"; do
+            [ -f "$spec" ] || { echo "::error::Falta $spec"; exit 1; }
+          done
+          TEST_DIR="app/src/test/java/com/caraudiodsp"
+          for t in CarAudioEngineTest CarAudioProModulesTest CarAudioProUiRenderTest CarAudioUpgradePhaseTest ExampleRobolectricTest; do
+            [ -f "$TEST_DIR/$t.kt" ] || { echo "::error::Falta la prueba $t"; exit 1; }
+          done
+          echo "Verificación de fuentes correcta."
+
+      - name: Run Unit, DSP Engine & Compose UI Tests
+        run: |
+          ./gradlew :app:testDebugUnitTest \
+            --tests "com.caraudiodsp.CarAudioEngineTest" \
+            --tests "com.caraudiodsp.CarAudioProModulesTest" \
+            --tests "com.caraudiodsp.CarAudioProUiRenderTest" \
+            --tests "com.caraudiodsp.CarAudioUpgradePhaseTest" \
+            --tests "com.caraudiodsp.ExampleRobolectricTest" \
+            --no-daemon
+
+      - name: Build Direct Install APK (Debug)
+        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Build Signed Release APK (if Keystore Secret configured)
+        id: release_signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "${{ github.workspace }}/my-upload-key.jks"
+            export KEYSTORE_PATH="${{ github.workspace }}/my-upload-key.jks"
+            ./gradlew :app:assembleRelease --no-daemon --stacktrace
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "Notice: KEYSTORE_BASE64 / STORE_PASSWORD / KEY_PASSWORD secrets not configured; skipping signed Release APK."
+          fi
+
+      - name: Collect Multi-Platform APK Packages & SHA256 Checksums
+        run: |
+          VER="${{ steps.version.outputs.name }}"
+          mkdir -p release-output
+          cp app/build/outputs/apk/debug/app-debug.apk "release-output/CarAudio-DSP-Pro-v${VER}-debug.apk"
+          if [ "${{ steps.release_signing.outputs.signed }}" = "true" ]; then
+            cp app/build/outputs/apk/release/app-release.apk "release-output/CarAudio-DSP-Pro-v${VER}-release-signed.apk"
+          fi
+          (cd release-output && sha256sum * > SHA256SUMS.txt)
+          ls -lh release-output
+
+      - name: Clean Sensitive Keystore File
+        if: always()
+        run: rm -f "${{ github.workspace }}/my-upload-key.jks"
+
+      - name: Upload APK Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: CarAudio-DSP-Pro-v${{ steps.version.outputs.name }}-APK
+          path: release-output/*
+          retention-days: 30
+
+      - name: Resolve Release Tag
+        id: release_tag
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.create_release)
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            TAG="${{ github.ref_name }}"
+          elif [[ -n "${{ inputs.release_tag }}" ]]; then
+            TAG="${{ inputs.release_tag }}"
+          else
+            TAG="v${{ steps.version.outputs.name }}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.create_release)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.release_tag.outputs.tag }}
+          name: "Car Audio DSP Pro v${{ steps.version.outputs.name }}"
+          body_path: RELEASE_NOTES.md
+          files: release-output/*
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Write Build Summary
+        run: |
+          VER="${{ steps.version.outputs.name }}"
+          {
+            echo "## Car Audio DSP Pro v${VER} (Build ${{ steps.version.outputs.code }})"
+            echo ""
+            echo "| Plataforma | Paquete | Estado |"
+            echo "| :--- | :--- | :--- |"
+            echo "| **GitHub Releases / Directo / Pruebas** | \`CarAudio-DSP-Pro-v${VER}-debug.apk\` | Generado |"
+            if [ "${{ steps.release_signing.outputs.signed }}" = "true" ]; then
+              echo "| **APKPure / Aptoide / Obtainium / Directo Release** | \`CarAudio-DSP-Pro-v${VER}-release-signed.apk\` | Firmado y listo |"
+            else
+              echo "| **APKPure / Aptoide / Directo (.apk Release)** | \`CarAudio-DSP-Pro-v${VER}-release-signed.apk\` | Pendiente de Secrets (\`KEYSTORE_BASE64\`, \`STORE_PASSWORD\`, \`KEY_PASSWORD\`) |"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

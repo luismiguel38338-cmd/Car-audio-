@@ -52,6 +52,17 @@ jobs:
       - name: Accept Android SDK Licenses
         run: yes | sdkmanager --licenses || true
 
+      - name: Install Required Android SDK Platform (36.1)
+        run: |
+          set -e
+          # app/build.gradle.kts compila con:
+          #   compileSdk { version = release(36) { minorApiLevel = 1 } }
+          # Eso exige la plataforma "platforms;android-36.1", que no viene
+          # preinstalada en el runner. Sin ella el build falla al resolver el SDK.
+          sdkmanager --install "platforms;android-36.1" "build-tools;36.0.0"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          sdkmanager --list_installed | grep -E "platforms;android-36|build-tools;36" || true
+
       - name: Configure Debug Keystore
         run: |
           if [ -f debug.keystore.base64 ] && [ ! -f debug.keystore ]; then
@@ -59,15 +70,34 @@ jobs:
           fi
           chmod +x gradlew
 
+      - name: Verify Sources Before Building
+        run: |
+          set -e
+          echo "Paquete esperado: com.caraudiodsp"
+          if grep -rn "com\.example" --include="*.kt" --include="*.xml" --include="*.pro" app/src; then
+            echo "::error::Quedan referencias al paquete antiguo com.example"
+            exit 1
+          fi
+          for spec in \
+            "app/src/main/java/com/caraudiodsp/MainActivity.kt" \
+            "app/src/main/AndroidManifest.xml" \
+            "app/src/main/res/values/themes.xml"; do
+            [ -f "$spec" ] || { echo "::error::Falta $spec"; exit 1; }
+          done
+          TEST_DIR="app/src/test/java/com/caraudiodsp"
+          for t in CarAudioEngineTest CarAudioProModulesTest CarAudioProUiRenderTest CarAudioUpgradePhaseTest ExampleRobolectricTest; do
+            [ -f "$TEST_DIR/$t.kt" ] || { echo "::error::Falta la prueba $t"; exit 1; }
+          done
+          echo "Verificación de fuentes correcta."
+
       - name: Run Unit, DSP Engine & Compose UI Tests
         run: |
           ./gradlew :app:testDebugUnitTest \
-            --tests "com.example.CarAudioEngineTest" \
-            --tests "com.example.CarAudioProModulesTest" \
-            --tests "com.example.CarAudioProUiRenderTest" \
-            --tests "com.example.CarAudioUpgradePhaseTest" \
-            --tests "com.example.ExampleRobolectricTest" \
-            --tests "com.example.ExampleUnitTest" \
+            --tests "com.caraudiodsp.CarAudioEngineTest" \
+            --tests "com.caraudiodsp.CarAudioProModulesTest" \
+            --tests "com.caraudiodsp.CarAudioProUiRenderTest" \
+            --tests "com.caraudiodsp.CarAudioUpgradePhaseTest" \
+            --tests "com.caraudiodsp.ExampleRobolectricTest" \
             --no-daemon
 
       - name: Build Direct Install APK (Debug)

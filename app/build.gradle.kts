@@ -9,15 +9,17 @@ plugins {
 }
 
 android {
-  namespace = "com.example"
+  namespace = "com.caraudiodsp"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {
+    // Conservar el applicationId actual mientras la app esté publicada:
+    // cambiarlo obliga a una nueva ficha en Google Play y pierde las actualizaciones.
     applicationId = "com.aistudio.caraudio.vxpqtz"
     minSdk = 24
     targetSdk = 36
-    versionCode = 65000
-    versionName = "6.5.0"
+    versionCode = 67000
+    versionName = "6.7.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

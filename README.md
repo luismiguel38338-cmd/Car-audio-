@@ -2,14 +2,14 @@
 
 <img src="app/src/main/res/drawable/ic_car_audio_pro_logo.png" alt="Car Audio DSP Pro Logo" width="132" />
 
-# CAR AUDIO DSP PRO — v6.5.0
+# CAR AUDIO DSP PRO — v6.7.0
 
 ### *Potencia tu Música • Negro OLED y Morado Profesional*
 
 **LM Produce — Producción de Luis Miguel**  
 Consola de procesamiento **AudioFX / DSP en tiempo real** y control oficial de sesiones multimedia para Android, construida con estética unificada **Negro Profundo + Morado Neón + Lila Estudio** y optimizada para fluidez en todo tipo de dispositivos Android (incluyendo gama de entrada con **Modo Ligero**).
 
-[![Versión](https://img.shields.io/badge/Versi%C3%B3n-6.5.0%20(65000)-A855F7?style=for-the-badge)](RELEASE_NOTES.md)
+[![Versión](https://img.shields.io/badge/Versi%C3%B3n-6.7.0%20(67000)-A855F7?style=for-the-badge)](RELEASE_NOTES.md)
 [![Licencia](https://img.shields.io/badge/Licencia-Apache%202.0-C084FC?style=for-the-badge)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-7.0%2B%20(API%2024--36)-9333EA?style=for-the-badge&logo=android&logoColor=white)](app/build.gradle.kts)
 [![AudioFX DSP](https://img.shields.io/badge/Audio-DynamicsProcessing%20%2B%20RTA-E9D5FF?style=for-the-badge&labelColor=191230)](#motor-dsp-y-arquitectura)
@@ -67,7 +67,7 @@ La aplicación fue renovada integralmente eliminando módulos duplicados, select
 | :--- | :--- | :--- | :--- |
 | **GitHub Releases / Directo** | `.apk` Debug y Release firmado + `SHA256SUMS.txt` | Automático vía GitHub Actions | [`releases/latest`](https://github.com/luismiguel38338-cmd/Car-audio-/releases/latest) |
 | **Obtainium (Android)** | `.apk` desde GitHub Releases | Detección automática por tag `v*` | `https://github.com/luismiguel38338-cmd/Car-audio-` |
-| **APKPure / Aptoide** | `CarAudio-DSP-Pro-v6.5.0-release-signed.apk` | Generado con Secrets de firma | [PUBLISHING_GUIDE.md](PUBLISHING_GUIDE.md) |
+| **APKPure / Aptoide** | `CarAudio-DSP-Pro-v6.7.0-release-signed.apk` | Generado con Secrets de firma | [PUBLISHING_GUIDE.md](PUBLISHING_GUIDE.md) |
 | **F-Droid (100% FOSS)** | Código abierto Apache-2.0 | Sin Firebase, sin Google Sign-In, `dependenciesInfo` desactivado | [PUBLISHING_GUIDE.md](PUBLISHING_GUIDE.md) |
 | **Web Oficial & Privacidad** | HTML5 Negro y Morado | Automático vía **GitHub Pages** | [`docs/index.html`](docs/index.html) |
 
@@ -76,10 +76,10 @@ La aplicación fue renovada integralmente eliminando módulos duplicados, select
 ## Motor DSP y Arquitectura
 
 ```text
-app/src/main/java/com/example/
+app/src/main/java/com/caraudiodsp/
 ├── audio/        # CarAudioEngine (DynamicsProcessing 31B, Equalizer, BassBoost, RTA FFT, AudioPlaybackCallback)
 ├── data/         # LocalPreferencesStore, DspBackupRepository (SAF JSON), GitHubReleaseUpdateChecker
-├── model/        # AppSection (5), DspSettings, EqualizerSettings, EqPresetCatalog (15), ThemeModel (Unificado)
+├── model/        # AppSection (5), DspSettings, EqualizerSettings (conversiones 10/15/31 en un solo lugar), EqPresetCatalog, ThemeModel
 ├── notification/ # CarAudioNotificationHelper (alertas de diagnóstico y clipping)
 ├── receiver/     # AudioSessionReceiver (detección pasiva de apertura/cierre de sesiones AudioFX)
 ├── viewmodel/    # CarAudioViewModel (StateFlow reactivo, perfiles por salida, A/B, respaldo y sesión)
@@ -87,20 +87,48 @@ app/src/main/java/com/example/
 └── ui/components/# Pantallas Jetpack Compose M3 (Splash MP4, Inicio, Reproductor, DSP, Visualizador, Ajustes)
 ```
 
+### Modelo de ecualizador (v6.7.0)
+
+La tabla de **31 bandas ISO es la única fuente de verdad**. Las vistas de 10 y 15 bandas se derivan
+siempre de ella con `EqualizerSettings.bands10From31`, `bands31From10` y `bands15From31`, de modo que
+un mismo ajuste se ve idéntico en todas las pestañas y en el respaldo JSON.
+
 ---
 
 ## Compilación y Pruebas
 
+Requiere **JDK 21**, **Gradle 9.3.1** (el wrapper lo descarga) y la **plataforma Android 36.1**,
+no solo la 36. El proyecto declara `compileSdk { version = release(36) { minorApiLevel = 1 } }`, así que
+Android Studio debe tener instalado *Android SDK Platform 36.1*; por línea de comandos:
+
 ```bash
-gradle :app:testDebugUnitTest
-gradle :app:assembleDebug
+sdkmanager --install "platforms;android-36.1" "build-tools;36.0.0"
 ```
+
+Después:
+
+```bash
+# Pruebas unitarias, de motor DSP y de interfaz (Robolectric + Roborazzi, sin dispositivo)
+./gradlew :app:testDebugUnitTest
+
+# APK instalable de depuración
+./gradlew :app:assembleDebug
+
+# APK firmado de publicación (requiere las variables de firma)
+export KEYSTORE_PATH=/ruta/a/tu-upload-key.jks
+export STORE_PASSWORD=...
+export KEY_PASSWORD=...
+./gradlew :app:assembleRelease
+```
+
+En GitHub Actions el APK se genera automáticamente en cada push. Ver
+[PUBLISHING_GUIDE.md](PUBLISHING_GUIDE.md) para la firma y la publicación.
 
 ---
 
 <div align="center">
 
-**CAR AUDIO DSP PRO v6.5.0** • Desarrollado por **LM Produce — Producción de Luis Miguel**  
+**CAR AUDIO DSP PRO v6.7.0** • Desarrollado por **LM Produce — Producción de Luis Miguel**  
 Contacto: [`luismiguel38338@gmail.com`](mailto:luismiguel38338@gmail.com) • [Política de Privacidad](docs/privacidad.html)
 
 </div>

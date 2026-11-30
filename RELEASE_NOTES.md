@@ -1,4 +1,41 @@
-# Car Audio DSP Pro — v6.5.0 (Edición Renovada Negro y Morado)
+# Car Audio DSP Pro — Notas de Versión
+
+## v6.7.0 — Renovación de calidad profesional
+
+**Versión:** `6.7.0` (`versionCode 67000`)
+**Autor / Marca:** **LM Produce — Producción de Luis Miguel**
+**Paquete interno:** `com.caraudiodsp` · **applicationId sin cambios:** `com.aistudio.caraudio.vxpqtz`
+(se conserva a propósito para que esta versión actualice las instalaciones existentes sin desinstalar)
+
+### Correcciones de audio real
+
+| Control | Antes | Ahora |
+| :--- | :--- | :--- |
+| Filtro subsónico | El interruptor se guardaba en un campo que el motor nunca leía: **no filtraba nada** | Conectado a la curva real del motor (`subsonicEnabled`) |
+| Factor Q de HPF / LPF | Se guardaba y se mostraba, pero **no se aplicaba** al audio | Aplicado como resonancia en la frecuencia de corte |
+| Desfase entre vistas del ecualizador | Las tablas de 10, 15 y 31 bandas se recalculaban con **dos algoritmos distintos**, produciendo valores desincronizados | Una sola fuente (31 bandas) y conversiones únicas y logarítmicas |
+
+### Identidad y limpieza
+
+- Paquete interno migrado de `com.example` a `com.caraudiodsp`, incluidas las acciones de los widgets.
+- Tema renombrado de `Theme.MyApplication` a `Theme.CarAudioDspPro`.
+- Eliminados: módulos de interfaz vacíos (cuenta en la nube, zona VIP, personalización, laboratorio legado), perfil de usuario en nube sin uso, imagen sin usar, restos de configuración de Firebase y pruebas de plantilla.
+- Retirados 7 campos de configuración que nunca se aplicaban (ganancias de entrada/salida, headroom, sample rate, umbral de clipping y la marca de VIP de los presets).
+
+### Diagnóstico honesto
+
+La pantalla de Ajustes indica ahora, en lenguaje claro, **qué funciones no soporta el dispositivo**
+(DynamicsProcessing 31B, BassBoost o anchura estéreo hardware) y **en qué modo está procesando**:
+hardware, compatibilidad o sin efectos aplicados.
+
+### Compatibilidad
+
+- Android 7.0 (API 24) en adelante, targetSDK 36.
+- Sin dependencias propietarias de Google ni Firebase.
+
+---
+
+# v6.5.0 (Edición Renovada Negro y Morado)
 
 **Versión:** `v6.5.0` (`versionCode 65000`)  
 **Autor / Marca:** **LM Produce — Producción de Luis Miguel** (`luismiguel38338@gmail.com`)  

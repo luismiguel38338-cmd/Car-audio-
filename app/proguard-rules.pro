@@ -5,9 +5,9 @@
 -renamesourcefileattribute SourceFile
 
 # Preserve entry points, widgets & broadcast receivers
--keep class com.example.MainActivity { *; }
--keep class com.example.receiver.AudioSessionReceiver { *; }
--keep class com.example.widget.** { *; }
+-keep class com.caraudiodsp.MainActivity { *; }
+-keep class com.caraudiodsp.receiver.AudioSessionReceiver { *; }
+-keep class com.caraudiodsp.widget.** { *; }
 
 # Preserve ViewModel constructors invoked by ViewModelProvider
 -keepclassmembers class * extends androidx.lifecycle.AndroidViewModel {
@@ -15,9 +15,9 @@
 }
 
 # Preserve local models and preferences store
--keep class com.example.model.** { *; }
--keep class com.example.data.** { *; }
--keepclassmembers class com.example.model.** { *; }
+-keep class com.caraudiodsp.model.** { *; }
+-keep class com.caraudiodsp.data.** { *; }
+-keepclassmembers class com.caraudiodsp.model.** { *; }
 
 # Preserve Android Media3 reflection classes
 -keep class androidx.media3.** { *; }

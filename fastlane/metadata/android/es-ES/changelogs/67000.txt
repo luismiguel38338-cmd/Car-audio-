@@ -1,0 +1,5 @@
+• Filtro subsónico y factor Q de los filtros HPF/LPF ya se aplican de verdad al audio.
+• Ecualizador unificado: un único ajuste coherente entre las vistas de 10, 15 y 31 bandas.
+• Diagnóstico en Ajustes que indica qué funciones no soporta el dispositivo y en qué modo procesa.
+• Limpieza de módulos sin uso, configuración antigua de Firebase y campos que no se aplicaban.
+• Paquete interno renovado (com.caraudiodsp) conservando la actualización sobre instalaciones previas.

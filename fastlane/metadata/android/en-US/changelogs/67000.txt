@@ -1,0 +1,5 @@
+• Subsonic filter and HPF/LPF Q factor now actually applied to the audio.
+• Unified equalizer: one coherent setting across the 10, 15 and 31 band views.
+• Settings diagnostics now report unsupported device features and the active processing mode.
+• Removed unused modules, legacy Firebase configuration and settings that were never applied.
+• Refreshed internal package (com.caraudiodsp) while keeping updates over existing installs.

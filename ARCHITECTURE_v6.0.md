@@ -1,3 +1,10 @@
+> **DOCUMENTO HISTÓRICO — NO DESCRIBE LA VERSIÓN ACTUAL.**
+> Este archivo documenta el estado del proyecto en la versión **6.0.0**. La versión vigente es la
+> **6.7.0** (`versionCode 67000`), cuyas decisiones de arquitectura, ecualizador unificado de 31 bandas
+> y correcciones de motor están en [`RELEASE_NOTES.md`](RELEASE_NOTES.md) y [`README.md`](README.md).
+> Se conserva solo como referencia del punto de partida. Si algo aquí contradice al código actual,
+> manda el código.
+
 # Car Audio DSP Pro v6.0 — Auditoría de Arquitectura y Rendimiento
 
 **Repositorio de origen:** `https://github.com/luismiguel38338-cmd/Car-audio-.git`  
