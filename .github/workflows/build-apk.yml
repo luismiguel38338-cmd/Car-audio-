@@ -50,7 +50,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Accept Android SDK Licenses
-        run: yes | sdkmanager --licenses || true
+        run: yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses || true
 
       - name: Install Required Android SDK Platform (36.1)
         run: |
@@ -59,9 +59,9 @@ jobs:
           #   compileSdk { version = release(36) { minorApiLevel = 1 } }
           # Eso exige la plataforma "platforms;android-36.1", que no viene
           # preinstalada en el runner. Sin ella el build falla al resolver el SDK.
-          sdkmanager --install "platforms;android-36.1" "build-tools;36.0.0"
+          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36.1" "build-tools;36.0.0"
           echo "ANDROID_HOME=$ANDROID_HOME"
-          sdkmanager --list_installed | grep -E "platforms;android-36|build-tools;36" || true
+          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --list_installed | grep -E "platforms;android-36|build-tools;36" || true
 
       - name: Configure Debug Keystore
         run: |
