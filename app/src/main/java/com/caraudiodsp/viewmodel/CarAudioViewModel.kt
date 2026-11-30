@@ -1255,6 +1255,8 @@ class CarAudioViewModel(application: Application) : AndroidViewModel(application
         val b31 = if (snapshot.bands31.size == 31) snapshot.bands31 else EqualizerSettings.bands31From10(snapshot.bands10)
         val updatedEq = _equalizerSettings.value.copy(
             isEnabled = true,
+            bands10 = EqualizerSettings.bands10From31(b31),
+            bands15 = EqualizerSettings.bands15From31(b31),
             bands31 = b31,
             activePresetName = snapshot.name
         )
